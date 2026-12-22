@@ -1,30 +1,27 @@
-# FF AI Companion — Android prototype 0.4
+# FF AI Companion — Android prototype 0.5
 
-A permitted Free Fire coaching companion for Android. It does not automate taps, aiming, firing, movement, or bypass game protections.
+A coaching companion for Android. It does not automate taps, aiming, firing, movement, or bypass game protections.
 
-## Available in 0.4
-- Offline training lessons for headshot control, movement, aim accuracy and game awareness.
-- Daily practice checklist.
-- User-controlled Android MediaProjection screen-sharing permission.
-- Foreground notification and a stop control for screen sharing.
-- Live screen-frame capture, reduced to a maximum width of 720 pixels to limit load.
-- Bundled on-device ML Kit text recognition; the text model is packaged with the app and works offline.
-- Automatic spoken coaching when supported game-screen text cues are recognised (for example, zone, revive, airdrop and victory text).
+## Included
+- Offline headshot-control, movement, accuracy and game-awareness lessons.
+- User-controlled Android screen capture with a foreground notification and stop control.
+- On-device ML Kit OCR and spoken reminders for a small set of visible text cues.
+- A short, local-only OCR diagnostic sample stored on the device; captured frames are not uploaded.
+- Match Review: enter eliminations, damage, placement and survival time to save a local practice score and receive suggested drills.
+- Match review data is stored in app-private preferences and remains on the device.
 
-## Important limitations
-This version recognises selected on-screen text; it does not yet understand the full game scene, detect opponents, evaluate aim/headshots, or provide general-purpose visual AI reasoning. OCR cues can be missed or misread depending on game language, resolution, overlays and animations.
+## Honest capability limits
+This release does **not** contain a trained Free Fire scene-understanding model. It cannot reliably identify enemies, tell whether a shot was a headshot, measure crosshair placement, or infer player skill from screen pixels. The match score is based only on values the user enters and is a practice indicator, not an official rank or objective skill rating. OCR reminders depend on readable on-screen text and can miss or misread cues.
 
-Offline lessons, text recognition and rule-based voice tips work without an internet connection. Internet permission is present for a future online AI service, but no cloud vision endpoint or API credentials are configured in this build. Therefore online AI scene analysis is not yet available. Screen frames are processed on-device and are not uploaded by this implementation.
+Offline lessons, OCR and rule-based voice tips are available without internet. Online AI vision is **not connected**: it requires a secure backend service, a privacy design and credentials managed outside the Android app. No API key is embedded. Screen frames are processed locally and are not sent to a server.
 
 ## Use
 1. Install the debug APK.
-2. Open FF AI Companion and tap **START SCREEN SHARING**.
+2. Open FF AI Companion and tap **START LIVE COACHING**.
 3. Approve Android's screen-capture prompt.
-4. Switch to Free Fire. Keep the companion's foreground notification visible.
-5. The app speaks tips when supported text cues are recognised.
-6. To stop, return to the companion and tap **STOP COMPANION**.
-
-Android displays a persistent screen-sharing notification while capture is active. Stop sharing when finished.
+4. Switch to Free Fire. Android shows a persistent capture notification.
+5. Return to the companion and tap **STOP COMPANION** when finished.
+6. Open **MATCH REVIEW** after a match and enter the results shown in-game.
 
 ## Build
-GitHub Actions builds a debug APK when changes are pushed to the default branch. Download the artifact named `FF-AI-Companion-debug-APK` from the successful workflow run. The workflow is `.github/workflows/build-apk.yml`.
+GitHub Actions builds a debug APK on pushes to the main branch. Download the FF-AI-Companion-debug-APK artifact from a successful workflow run. A source update or a pull request is not proof of a successful build; check the workflow result before installing.
