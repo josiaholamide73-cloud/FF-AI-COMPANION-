@@ -1,4 +1,4 @@
-name: Deploy FF AI Companion PWA
+name: Build FF AI Companion PWA
 
 on:
   push:
@@ -7,12 +7,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
 
 jobs:
   build:
@@ -20,28 +14,21 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
-      - name: Prepare PWA files
+      - name: Prepare offline PWA package
         run: |
-          mkdir -p _site
-          cp index.html manifest.webmanifest sw.js _site/
+          set -e
+          test -f index.html
+          test -f manifest.webmanifest
+          test -f sw.js
+          test -f icons/icon.svg
           mkdir -p _site/icons
+          cp index.html manifest.webmanifest sw.js _site/
           cp icons/icon.svg _site/icons/
           touch _site/.nojekyll
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+      - name: Upload installable PWA files
+        uses: actions/upload-artifact@v4
         with:
-          path: _site
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          name: FF-AI-Companion-PWA
+          path: _site/
+          if-no-files-found: error
+          retention-days: 14
