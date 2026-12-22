@@ -1,5 +1,6 @@
 package com.freefire.companion
 
+import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -7,6 +8,8 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.projection.MediaProjectionManager
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.view.ViewGroup
 import android.widget.Button
@@ -39,13 +42,40 @@ class MainActivity : AppCompatActivity() {
                 putExtra("resultCode", result.resultCode)
                 putExtra("data", result.data)
             }
-            startForegroundService(service)
-            status.text = "● LIVE COACHING ACTIVE  •  ON-DEVICE"
-            status.setTextColor(cyan)
+            try {
+                startForegroundService(service)
+                status.text = "● LIVE COACHING ACTIVE  •  ON-DEVICE"
+                status.setTextColor(cyan)
+            } catch (_: Exception) {
+                status.text = "● COACHING COULD NOT START — PLEASE TRY AGAIN"
+                status.setTextColor(orange)
+            }
         } else {
             status.text = "● SCREEN SHARING NOT STARTED"
             status.setTextColor(orange)
         }
+    }
+
+    private val notificationPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) {
+            status.text = "● NOTIFICATION ACCESS DENIED — STARTING WITH LIMITED STATUS VISIBILITY"
+            status.setTextColor(orange)
+        }
+        launchScreenCapture()
+    }
+
+    private fun startCoaching() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            launchScreenCapture()
+        }
+    }
+
+    private fun launchScreenCapture() {
+        val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+        captureLauncher.launch(manager.createScreenCaptureIntent())
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -132,8 +162,7 @@ class MainActivity : AppCompatActivity() {
 
         section("LIVE ASSISTANT")
         addButton("▶   START LIVE COACHING", orange) {
-            val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-            captureLauncher.launch(manager.createScreenCaptureIntent())
+            startCoaching()
         }
         addButton("■   STOP COACHING", Color.rgb(53, 65, 82)) {
             stopService(Intent(this, CaptureService::class.java))
