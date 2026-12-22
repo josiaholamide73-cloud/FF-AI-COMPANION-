@@ -35,7 +35,7 @@ class MainActivity : AppCompatActivity() {
                 putExtra("data", result.data)
             }
             startForegroundService(service)
-            status.text = "Screen sharing is on. Coaching lessons are available below."
+            status.text = "Live screen capture started. Offline text recognition and automatic voice tips are active."
         } else status.text = "Screen sharing was not started."
     }
 
@@ -66,11 +66,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         addText("FF  AI COMPANION", 27f, white, true)
-        addText("YOUR FREE FIRE TRAINING COACH", 12f, orange, true)
-        addText("Train smarter. Play cleaner.", 20f, white, true)
-        addText("Choose a lesson below. These are practice guides, not automatic game controls.", 14f, muted)
+        addText("LIVE GAMEPLAY COACH", 12f, orange, true)
+        addText("Learn while you play.", 20f, white, true)
+        addText("Start screen sharing, approve Android's prompt, then switch to Free Fire. The coach reads selected screen text locally and speaks relevant reminders.", 14f, muted)
         status = addText("Status: Screen sharing off", 14f, orange, true)
-        addButton("START SCREEN SHARING") {
+        addButton("START LIVE COACHING") {
             val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
             captureLauncher.launch(manager.createScreenCaptureIntent())
         }
@@ -87,7 +87,7 @@ class MainActivity : AppCompatActivity() {
         lesson = addText(lessons["HEADSHOT"]!!, 15f, muted)
         addText("DAILY PRACTICE CHECKLIST", 18f, white, true)
         addText("□ 5 minutes: crosshair placement\n□ 5 minutes: controlled drag-shot practice\n□ 5 minutes: tracking and recoil control\n□ 5 minutes: movement and cover drills\n□ Review one mistake after a match", 14f, muted)
-        addText("Prototype 0.3 — training lessons work offline. Screen sharing is only a permission-enabled capture foundation; live frame recognition and AI coaching are still under development.", 12f, Color.GRAY)
+        addText("Version 0.4 — offline screen-text recognition and automatic spoken reminders are included. Full scene understanding, opponent detection and cloud AI analysis are not included yet. No game controls are automated.", 12f, Color.GRAY)
         val scroll = ScrollView(this)
         scroll.addView(page)
         setContentView(scroll)
