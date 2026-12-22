@@ -3,7 +3,7 @@
 A coaching companion for Android. It does not automate taps, aiming, firing, movement, or bypass game protections.
 
 ## Included
-- Offline headshot-control, movement, accuracy and game-awareness lessons.
+- Expanded Skill Academy with Free Fire history, game evolution, modes, weapons, character abilities, maps, aiming, headshot fundamentals, movement, survival, teamwork, ranked play, match review, fair play and account safety lessons. Lessons include beginner/intermediate/advanced labels and local progress tracking.
 - User-controlled Android screen capture with a foreground notification and stop control.
 - On-device ML Kit OCR and spoken reminders for a small set of visible text cues.
 - A short, local-only OCR diagnostic sample stored on the device; captured frames are not uploaded.
@@ -24,4 +24,4 @@ Offline lessons, OCR and rule-based voice tips are available without internet. O
 6. Open **MATCH REVIEW** after a match and enter the results shown in-game.
 
 ## Build
-GitHub Actions builds a debug APK on pushes to the main branch. Download the FF-AI-Companion-debug-APK artifact from a successful workflow run. A source update or a pull request is not proof of a successful build; check the workflow result before installing.
+GitHub Actions builds a debug APK on pushes and manual workflow dispatch. Download the FF-AI-Companion-debug-APK artifact from a successful workflow run. A source update is not proof of a successful build; check that the workflow completed successfully before installing.
