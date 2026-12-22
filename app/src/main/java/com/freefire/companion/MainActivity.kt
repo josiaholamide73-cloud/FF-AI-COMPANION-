@@ -124,9 +124,9 @@ class MainActivity : AppCompatActivity() {
         val hero = cardColumn()
         hero.addView(text("PLAY SMARTER.", 27f, white, true))
         hero.addView(text("TRAIN BETTER.", 27f, orange, true))
-        hero.addView(text("Your personal gameplay learning companion.", 14f, muted).apply { setPadding(0, dp(8), 0, dp(14) } )
+        hero.addView(text("Your personal gameplay learning companion.", 14f, muted).apply { setPadding(0, dp(8), 0, dp(14)) })
         hero.addView(text("LIVE COACHING", 11f, cyan, true))
-        status = text("● SCREEN SHARING OFF", 13f, orange, true).apply { setPadding(0, dp(5), 0, dp(12) }
+        status = text("● SCREEN SHARING OFF", 13f, orange, true).apply { setPadding(0, dp(5), 0, dp(12)) }
         hero.addView(status)
         addCard(hero, orange)
 
