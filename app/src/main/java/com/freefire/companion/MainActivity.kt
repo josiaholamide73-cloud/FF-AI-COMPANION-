@@ -179,6 +179,9 @@ class MainActivity : AppCompatActivity() {
         lesson = text(lessons["HEADSHOT"] ?: "", 13f, muted).apply { setPadding(0, dp(7), 0, 0) }
         academy.addView(lesson)
         addCard(academy)
+        addButton("OPEN COMPLETE SKILL ACADEMY  →", Color.rgb(35, 112, 126)) {
+            startActivity(Intent(this, AcademyActivity::class.java))
+        }
 
         section("DAILY PRACTICE")
         val routine = cardColumn()
