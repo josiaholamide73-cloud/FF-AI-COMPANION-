@@ -22,10 +22,10 @@ class MainActivity : AppCompatActivity() {
     private val orange = Color.rgb(255, 125, 55)
 
     private val lessons = linkedMapOf(
-        "HEADSHOT" to "HEADSHOT TRAINING\n\n1. Keep your crosshair around upper-chest level as you move; avoid staring at the floor.\n\n2. Practise a short, controlled upward drag while firing in the training ground. Use a comfortable speed rather than swiping wildly.\n\n3. Start at close range, then practise at medium range. Reset your aim between attempts.\n\n4. If shots pass over the target, make the drag smaller. If they stay low, adjust gradually.\n\n5. Practise in short sessions and focus on repeatable control, not luck.",
-        "SPEED" to "MOVEMENT & SPEED\n\n1. Learn the layout of your movement and action controls so your thumbs do not need to search for them.\n\n2. Practise moving, changing direction and using cover in the training area.\n\n3. Plan your route before crossing open spaces. Use cover and avoid unnecessary movement.\n\n4. Keep control settings comfortable. A layout that causes missed taps will slow you down.\n\n5. Build consistency first; speed comes from clean decisions and practice.",
-        "ACCURACY" to "AIM ACCURACY\n\n1. Track a target smoothly before firing instead of making sudden large corrections.\n\n2. Fire in controlled bursts when the weapon and distance call for it.\n\n3. Learn how each weapon behaves in the training ground.\n\n4. Adjust sensitivity in small steps, then test the same drill before changing it again.\n\n5. Review whether misses are caused by over-correction, recoil or poor distance choice.",
-        "AWARENESS" to "GAME AWARENESS\n\n1. Check your surroundings regularly and listen for in-game audio cues.\n\n2. Use cover when rotating and avoid staying in one exposed position.\n\n3. Watch the safe zone and plan rotations early.\n\n4. Before engaging, consider cover, distance and whether you have a safe retreat.\n\n5. After each match, choose one decision to improve next round."
+        "HEADSHOT" to "HEADSHOT TRAINING\n\n1. Keep your crosshair around upper-chest level as you move.\n\n2. Practise a short, controlled upward drag in the training ground.\n\n3. Start close, then practise at medium range. Reset your aim between attempts.\n\n4. If shots pass over the target, make the drag smaller. Adjust gradually.",
+        "SPEED" to "MOVEMENT & SPEED\n\n1. Learn your control layout so your thumbs do not need to search.\n\n2. Practise changing direction and using cover.\n\n3. Plan routes before crossing open spaces.\n\n4. Build consistency first; speed comes from clean decisions.",
+        "ACCURACY" to "AIM ACCURACY\n\n1. Track smoothly before firing instead of making sudden corrections.\n\n2. Use controlled bursts when appropriate.\n\n3. Learn each weapon in the training ground.\n\n4. Adjust sensitivity in small steps and retest the same drill.",
+        "AWARENESS" to "GAME AWARENESS\n\n1. Check surroundings regularly and listen for game audio cues.\n\n2. Use cover when rotating.\n\n3. Watch the safe zone and plan rotations early.\n\n4. After each match, choose one decision to improve."
     )
 
     private val captureLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -35,7 +35,7 @@ class MainActivity : AppCompatActivity() {
                 putExtra("data", result.data)
             }
             startForegroundService(service)
-            status.text = "Live screen capture started. Offline text recognition and automatic voice tips are active."
+            status.text = "Live capture started. Offline OCR coaching is active."
         } else status.text = "Screen sharing was not started."
     }
 
@@ -58,17 +58,14 @@ class MainActivity : AppCompatActivity() {
             return view
         }
         fun addButton(value: String, action: () -> Unit) {
-            val button = Button(this).apply {
-                text = value
-                setOnClickListener { action() }
-            }
+            val button = Button(this).apply { text = value; setOnClickListener { action() } }
             page.addView(button, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
 
         addText("FF  AI COMPANION", 27f, white, true)
         addText("LIVE GAMEPLAY COACH", 12f, orange, true)
         addText("Learn while you play.", 20f, white, true)
-        addText("Start screen sharing, approve Android's prompt, then switch to Free Fire. The coach reads selected screen text locally and speaks relevant reminders.", 14f, muted)
+        addText("Screen sharing is user-controlled. Frames are analysed on-device; no gameplay inputs are automated.", 14f, muted)
         status = addText("Status: Screen sharing off", 14f, orange, true)
         addButton("START LIVE COACHING") {
             val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
@@ -78,6 +75,9 @@ class MainActivity : AppCompatActivity() {
             stopService(Intent(this, CaptureService::class.java))
             status.text = "Status: Screen sharing stopped"
         }
+        addText("MATCH REVIEW", 19f, white, true)
+        addText("Record your match results to receive a transparent practice score and next-step advice.", 14f, muted)
+        addButton("OPEN MATCH REVIEW") { startActivity(Intent(this, MatchReviewActivity::class.java)) }
 
         addText("TRAINING ACADEMY", 19f, white, true)
         addButton("HEADSHOT CONTROL") { showLesson("HEADSHOT") }
@@ -85,15 +85,14 @@ class MainActivity : AppCompatActivity() {
         addButton("AIM ACCURACY") { showLesson("ACCURACY") }
         addButton("GAME AWARENESS") { showLesson("AWARENESS") }
         lesson = addText(lessons["HEADSHOT"]!!, 15f, muted)
-        addText("DAILY PRACTICE CHECKLIST", 18f, white, true)
-        addText("□ 5 minutes: crosshair placement\n□ 5 minutes: controlled drag-shot practice\n□ 5 minutes: tracking and recoil control\n□ 5 minutes: movement and cover drills\n□ Review one mistake after a match", 14f, muted)
-        addText("Version 0.4 — offline screen-text recognition and automatic spoken reminders are included. Full scene understanding, opponent detection and cloud AI analysis are not included yet. No game controls are automated.", 12f, Color.GRAY)
+        addText("DAILY PRACTICE", 18f, white, true)
+        addText("□ Crosshair placement\n□ Controlled drag-shot practice\n□ Tracking and recoil control\n□ Movement and cover drills\n□ Review one decision after a match", 14f, muted)
+        addText("LIMITATIONS", 18f, white, true)
+        addText("This build detects selected on-screen text and stores match notes. It does not reliably identify enemies, judge headshots from pixels, or understand the full 3D scene. Online AI vision needs a secure backend and is not connected. No game controls are automated.", 12f, Color.GRAY)
         val scroll = ScrollView(this)
         scroll.addView(page)
         setContentView(scroll)
     }
 
-    private fun showLesson(key: String) {
-        lesson.text = lessons[key] ?: "Lesson unavailable."
-    }
+    private fun showLesson(key: String) { lesson.text = lessons[key] ?: "Lesson unavailable." }
 }
