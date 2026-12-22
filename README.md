@@ -14,3 +14,7 @@ Screen sharing is currently only a capture foundation. The app does not yet proc
 
 ## Build
 GitHub Actions builds a debug APK when changes are pushed to the default branch. Download the artifact named `FF-AI-Companion-debug-APK` from the successful workflow run.
+
+
+## APK build
+The Android debug APK is built by the GitHub Actions workflow in `.github/workflows/build-apk.yml`. Open the Actions tab and download the `FF-AI-Companion-debug-APK` artifact from a successful run.
