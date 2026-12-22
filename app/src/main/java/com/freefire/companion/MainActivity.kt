@@ -144,7 +144,7 @@ class MainActivity : AppCompatActivity() {
         section("YOUR TRAINING HUB")
         val review = cardColumn()
         review.addView(text("MATCH REVIEW", 17f, white, true))
-        review.addView(text("Turn your match results into practical next steps.", 13f, muted).apply { setPadding(0, dp(5), 0, dp(12) })
+        review.addView(text("Turn your match results into practical next steps.", 13f, muted).apply { setPadding(0, dp(5), 0, dp(12)) })
         val reviewButton = Button(this).apply {
             text = "OPEN MATCH REVIEW  →"
             isAllCaps = false
