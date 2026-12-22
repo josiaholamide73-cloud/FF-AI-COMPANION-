@@ -1,17 +1,16 @@
-# FF AI Companion — Android prototype
+# FF AI Companion — Android prototype 0.3
 
-This is an Android starter project for a permitted Free Fire coaching companion.
+A permitted Free Fire coaching companion for Android.
 
-## Current prototype
+## Available now
 - Native Android app shell.
-- User-triggered Android screen-capture permission flow.
-- Foreground notification while screen sharing is active.
-- Stop control.
+- Offline training lessons for headshot control, movement, aim accuracy and game awareness.
+- Daily practice checklist.
+- User-controlled Android screen-sharing permission flow.
+- Foreground notification and a stop control for screen sharing.
 
-## Not implemented yet
-This prototype does **not** yet read or analyse frames, identify enemies, provide live AI advice, or automate game controls. Real-time coaching requires a frame-processing pipeline and a suitable on-device vision model or secure backend. Screen capture is user-consented and does not bypass anti-cheat.
+## In development
+Screen sharing is currently only a capture foundation. The app does not yet process live frames, recognize enemies, or provide real-time AI coaching. A reliable live coach needs a tested frame-processing pipeline and a suitable vision model. The companion will not automate taps, aim, firing, movement, or bypass game protections.
 
 ## Build
-The GitHub Actions workflow builds a debug APK automatically when code is pushed to the main branch.
-
-The project uses Android Gradle Plugin 8.7.3 and Kotlin 2.0.21.
+GitHub Actions builds a debug APK when changes are pushed to the default branch. Download the artifact named `FF-AI-Companion-debug-APK` from the successful workflow run.
