@@ -87,7 +87,7 @@ class MainActivity : AppCompatActivity() {
         lesson = addText(lessons["HEADSHOT"]!!, 15f, muted)
         addText("DAILY PRACTICE CHECKLIST", 18f, white, true)
         addText("□ 5 minutes: crosshair placement\n□ 5 minutes: controlled drag-shot practice\n□ 5 minutes: tracking and recoil control\n□ 5 minutes: movement and cover drills\n□ Review one mistake after a match", 14f, muted)
-        addText("Prototype 0.2 — training lessons work offline. Live screen recognition and automatic AI analysis are not yet implemented.", 12f, Color.GRAY)
+        addText("Prototype 0.3 — training lessons work offline. Screen sharing is only a permission-enabled capture foundation; live frame recognition and AI coaching are still under development.", 12f, Color.GRAY)
         val scroll = ScrollView(this)
         scroll.addView(page)
         setContentView(scroll)
