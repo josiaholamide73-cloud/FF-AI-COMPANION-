@@ -3,9 +3,11 @@ package com.freefire.companion
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.media.projection.MediaProjectionManager
 import android.os.Bundle
-import android.graphics.Color
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
@@ -17,15 +19,18 @@ import androidx.appcompat.app.AppCompatActivity
 class MainActivity : AppCompatActivity() {
     private lateinit var status: TextView
     private lateinit var lesson: TextView
-    private val white = Color.WHITE
-    private val muted = Color.LTGRAY
-    private val orange = Color.rgb(255, 125, 55)
+    private val bg = Color.rgb(11, 14, 20)
+    private val panel = Color.rgb(23, 29, 40)
+    private val white = Color.rgb(245, 247, 250)
+    private val muted = Color.rgb(164, 175, 192)
+    private val orange = Color.rgb(255, 112, 55)
+    private val cyan = Color.rgb(47, 205, 214)
 
     private val lessons = linkedMapOf(
-        "HEADSHOT" to "HEADSHOT TRAINING\n\n1. Keep your crosshair around upper-chest level as you move.\n\n2. Practise a short, controlled upward drag in the training ground.\n\n3. Start close, then practise at medium range. Reset your aim between attempts.\n\n4. If shots pass over the target, make the drag smaller. Adjust gradually.",
-        "SPEED" to "MOVEMENT & SPEED\n\n1. Learn your control layout so your thumbs do not need to search.\n\n2. Practise changing direction and using cover.\n\n3. Plan routes before crossing open spaces.\n\n4. Build consistency first; speed comes from clean decisions.",
-        "ACCURACY" to "AIM ACCURACY\n\n1. Track smoothly before firing instead of making sudden corrections.\n\n2. Use controlled bursts when appropriate.\n\n3. Learn each weapon in the training ground.\n\n4. Adjust sensitivity in small steps and retest the same drill.",
-        "AWARENESS" to "GAME AWARENESS\n\n1. Check surroundings regularly and listen for game audio cues.\n\n2. Use cover when rotating.\n\n3. Watch the safe zone and plan rotations early.\n\n4. After each match, choose one decision to improve."
+        "HEADSHOT" to "Keep your crosshair around upper-chest level as you move. Practise a short, controlled upward drag in the training ground. Start close, then practise at medium range. If shots pass over the target, make the drag smaller and adjust gradually.",
+        "SPEED" to "Learn your control layout so your thumbs do not need to search. Practise changing direction and using cover. Plan routes before crossing open spaces. Build consistency first; speed comes from clean decisions.",
+        "ACCURACY" to "Track smoothly before firing instead of making sudden corrections. Use controlled bursts when appropriate. Learn each weapon in the training ground. Adjust sensitivity in small steps and retest the same drill.",
+        "AWARENESS" to "Check surroundings regularly and listen for game audio cues. Use cover when rotating. Watch the safe zone and plan rotations early. After each match, choose one decision to improve."
     )
 
     private val captureLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -35,64 +40,172 @@ class MainActivity : AppCompatActivity() {
                 putExtra("data", result.data)
             }
             startForegroundService(service)
-            status.text = "Live capture started. Offline OCR coaching is active."
-        } else status.text = "Screen sharing was not started."
+            status.text = "● LIVE COACHING ACTIVE  •  ON-DEVICE"
+            status.setTextColor(cyan)
+        } else {
+            status.text = "● SCREEN SHARING NOT STARTED"
+            status.setTextColor(orange)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
+        window.decorView.systemUiVisibility = 0
+
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(24, 28, 24, 28)
-            setBackgroundColor(Color.rgb(16, 17, 20))
+            setPadding(dp(20), dp(20), dp(20), dp(30))
+            setBackgroundColor(bg)
         }
-        fun addText(value: String, size: Float, color: Int, bold: Boolean = false): TextView {
-            val view = TextView(this).apply {
+        fun text(value: String, size: Float, color: Int, bold: Boolean = false): TextView =
+            TextView(this).apply {
                 text = value
                 textSize = size
                 setTextColor(color)
-                if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setPadding(0, 9, 0, 9)
+                if (bold) setTypeface(Typeface.DEFAULT, Typeface.BOLD)
+                setLineSpacing(dp(3).toFloat(), 1f)
             }
-            page.addView(view)
-            return view
+        fun addCard(content: LinearLayout, accent: Int = Color.TRANSPARENT) {
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(17), dp(16), dp(17), dp(16))
+                background = rounded(panel, 20, if (accent == Color.TRANSPARENT) Color.rgb(43, 53, 69) else accent, 1)
+                addView(content)
+            }
+            page.addView(card, matchWrap())
+            page.addView(android.view.View(this), LinearLayout.LayoutParams(1, dp(12)))
         }
-        fun addButton(value: String, action: () -> Unit) {
-            val button = Button(this).apply { text = value; setOnClickListener { action() } }
-            page.addView(button, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        fun cardColumn(): LinearLayout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fun addButton(label: String, color: Int, action: () -> Unit) {
+            val button = Button(this).apply {
+                text = label
+                textSize = 14f
+                isAllCaps = false
+                setTextColor(Color.WHITE)
+                typeface = Typeface.DEFAULT_BOLD
+                background = rounded(color, 14)
+                setPadding(dp(12), dp(8), dp(12), dp(8))
+                setOnClickListener { action() }
+            }
+            page.addView(button, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)))
+            page.addView(android.view.View(this), LinearLayout.LayoutParams(1, dp(9)))
+        }
+        fun section(label: String) {
+            val heading = text(label, 12f, cyan, true).apply { letterSpacing = 0.12f }
+            page.addView(heading)
+            page.addView(android.view.View(this), LinearLayout.LayoutParams(1, dp(9)))
         }
 
-        addText("FF  AI COMPANION", 27f, white, true)
-        addText("LIVE GAMEPLAY COACH", 12f, orange, true)
-        addText("Learn while you play.", 20f, white, true)
-        addText("Screen sharing is user-controlled. Frames are analysed on-device; no gameplay inputs are automated.", 14f, muted)
-        status = addText("Status: Screen sharing off", 14f, orange, true)
-        addButton("START LIVE COACHING") {
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        val logo = TextView(this).apply {
+            text = "FF"
+            textSize = 22f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+            gravity = android.view.Gravity.CENTER
+            background = rounded(orange, 14)
+        }
+        brand.addView(logo, LinearLayout.LayoutParams(dp(54), dp(54)))
+        val brandText = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+            addView(text("AI COMPANION", 20f, white, true))
+            addView(text("FREE FIRE TRAINING SYSTEM", 10f, muted, true))
+        }
+        brand.addView(brandText)
+        page.addView(brand)
+        page.addView(android.view.View(this), LinearLayout.LayoutParams(1, dp(22)))
+
+        val hero = cardColumn()
+        hero.addView(text("PLAY SMARTER.", 27f, white, true))
+        hero.addView(text("TRAIN BETTER.", 27f, orange, true))
+        hero.addView(text("Your personal gameplay learning companion.", 14f, muted).apply { setPadding(0, dp(8), 0, dp(14)) })
+        hero.addView(text("LIVE COACHING", 11f, cyan, true))
+        status = text("● SCREEN SHARING OFF", 13f, orange, true).apply { setPadding(0, dp(5), 0, dp(12)) }
+        hero.addView(status)
+        addCard(hero, orange)
+
+        section("LIVE ASSISTANT")
+        addButton("▶   START LIVE COACHING", orange) {
             val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
             captureLauncher.launch(manager.createScreenCaptureIntent())
         }
-        addButton("STOP COMPANION") {
+        addButton("■   STOP COACHING", Color.rgb(53, 65, 82)) {
             stopService(Intent(this, CaptureService::class.java))
-            status.text = "Status: Screen sharing stopped"
+            status.text = "● SCREEN SHARING STOPPED"
+            status.setTextColor(orange)
         }
-        addText("MATCH REVIEW", 19f, white, true)
-        addText("Record your match results to receive a transparent practice score and next-step advice.", 14f, muted)
-        addButton("OPEN MATCH REVIEW") { startActivity(Intent(this, MatchReviewActivity::class.java)) }
 
-        addText("TRAINING ACADEMY", 19f, white, true)
-        addButton("HEADSHOT CONTROL") { showLesson("HEADSHOT") }
-        addButton("MOVEMENT & SPEED") { showLesson("SPEED") }
-        addButton("AIM ACCURACY") { showLesson("ACCURACY") }
-        addButton("GAME AWARENESS") { showLesson("AWARENESS") }
-        lesson = addText(lessons["HEADSHOT"]!!, 15f, muted)
-        addText("DAILY PRACTICE", 18f, white, true)
-        addText("□ Crosshair placement\n□ Controlled drag-shot practice\n□ Tracking and recoil control\n□ Movement and cover drills\n□ Review one decision after a match", 14f, muted)
-        addText("LIMITATIONS", 18f, white, true)
-        addText("This build detects selected on-screen text and stores match notes. It does not reliably identify enemies, judge headshots from pixels, or understand the full 3D scene. Online AI vision needs a secure backend and is not connected. No game controls are automated.", 12f, Color.GRAY)
-        val scroll = ScrollView(this)
+        section("YOUR TRAINING HUB")
+        val review = cardColumn()
+        review.addView(text("MATCH REVIEW", 17f, white, true))
+        review.addView(text("Turn your match results into practical next steps.", 13f, muted).apply { setPadding(0, dp(5), 0, dp(12) })
+        val reviewButton = Button(this).apply {
+            text = "OPEN MATCH REVIEW  →"
+            isAllCaps = false
+            setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT_BOLD
+            background = rounded(Color.rgb(35, 112, 126), 12)
+            setOnClickListener { startActivity(Intent(this@MainActivity, MatchReviewActivity::class.java)) }
+        }
+        review.addView(reviewButton, matchWrap())
+        addCard(review, cyan)
+
+        section("SKILL ACADEMY")
+        val academy = cardColumn()
+        val options = listOf("HEADSHOT CONTROL" to "HEADSHOT", "MOVEMENT & SPEED" to "SPEED", "AIM ACCURACY" to "ACCURACY", "GAME AWARENESS" to "AWARENESS")
+        options.forEach { (label, key) ->
+            val b = Button(this).apply {
+                text = label + "   ›"
+                isAllCaps = false
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setTextColor(white)
+                background = rounded(Color.rgb(34, 42, 56), 12)
+                setOnClickListener {
+                    lesson.text = lessons[key] ?: ""
+                    lessonTitle.text = label
+                }
+            }
+            academy.addView(b, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
+            academy.addView(android.view.View(this), LinearLayout.LayoutParams(1, dp(7)))
+        }
+        lessonTitle = text("HEADSHOT CONTROL", 15f, orange, true)
+        academy.addView(lessonTitle)
+        lesson = text(lessons["HEADSHOT"] ?: "", 13f, muted).apply { setPadding(0, dp(7), 0, 0) }
+        academy.addView(lesson)
+        addCard(academy)
+
+        section("DAILY PRACTICE")
+        val routine = cardColumn()
+        routine.addView(text("01   Crosshair placement", 14f, white))
+        routine.addView(text("02   Controlled drag-shot practice", 14f, white))
+        routine.addView(text("03   Tracking and recoil control", 14f, white))
+        routine.addView(text("04   Movement and cover drills", 14f, white))
+        routine.addView(text("05   Review one decision after a match", 14f, white))
+        addCard(routine)
+
+        section("TRANSPARENCY")
+        val note = cardColumn()
+        note.addView(text("Coaching features currently use on-device OCR and training rules. Full enemy recognition, reliable headshot detection and online AI vision are not connected yet. No gameplay inputs are automated.", 12f, muted))
+        addCard(note)
+
+        val scroll = ScrollView(this).apply { isFillViewport = true; clipToPadding = false }
         scroll.addView(page)
         setContentView(scroll)
     }
 
-    private fun showLesson(key: String) { lesson.text = lessons[key] ?: "Lesson unavailable." }
+    private lateinit var lessonTitle: TextView
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+    private fun matchWrap() = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+    private fun rounded(color: Int, radius: Int, stroke: Int = Color.TRANSPARENT, strokeWidth: Int = 0) =
+        GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radius).toFloat()
+            if (strokeWidth > 0) setStroke(dp(strokeWidth), stroke)
+        }
 }
