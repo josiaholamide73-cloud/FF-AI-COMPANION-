@@ -183,6 +183,11 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
 
     private fun coachFromRecognizedText(text: String) {
         val now = System.currentTimeMillis()
+        // Keep a short local OCR sample for diagnostics; screen frames are never uploaded.
+        getSharedPreferences("live_coach", MODE_PRIVATE).edit()
+            .putString("latest_ocr", text.take(1200))
+            .putLong("latest_ocr_at", now)
+            .apply()
         val tip = when {
             text.contains("safe zone") || text.contains("zone is shrinking") ||
                 text.contains("play zone") || text.contains("danger zone") ->
