@@ -1,0 +1,12 @@
+{
+  "name": "FF AI Companion",
+  "short_name": "FF Companion",
+  "description": "Offline Free Fire practice companion with fair-play aim guidance.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1118",
+  "theme_color": "#101820",
+  "icons": [{"src":"./icons/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
