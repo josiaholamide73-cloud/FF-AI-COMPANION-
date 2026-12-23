@@ -1,6 +1,11 @@
 name: Android APK
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "FreeFireAICompanion/**"
+      - ".github/workflows/android-apk.yml"
   push:
     branches: [main]
     paths:
@@ -13,7 +18,7 @@ permissions:
 
 jobs:
   build:
-    name: Build debug APK
+    name: Test and build debug APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
@@ -32,6 +37,9 @@ jobs:
 
       - name: Verify Gradle project
         run: gradle -p FreeFireAICompanion tasks --all
+
+      - name: Run unit tests
+        run: gradle -p FreeFireAICompanion --no-daemon testDebugUnitTest
 
       - name: Build debug APK
         run: gradle -p FreeFireAICompanion --no-daemon clean assembleDebug
