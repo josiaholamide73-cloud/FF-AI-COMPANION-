@@ -1,13 +1,9 @@
 export default async function handler(req, res) {
-  // Allow the installed app / browser to call this API from a different origin.
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
-  // Browsers send a preflight request before cross-origin JSON POST requests.
-  if (req.method === "OPTIONS") {
-    return res.status(204).end();
-  }
+  if (req.method === "OPTIONS") return res.status(204).end();
 
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST, OPTIONS");
@@ -16,13 +12,11 @@ export default async function handler(req, res) {
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return res.status(500).json({ error: "Server is missing GEMINI_API_KEY." });
+    return res.status(500).json({ error: "Server is missing GEMINI_API_KEY. Add it in Vercel Environment Variables and redeploy." });
   }
 
   const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
-  if (!message) {
-    return res.status(400).json({ error: "Please provide a message." });
-  }
+  if (!message) return res.status(400).json({ error: "Please provide a message." });
   if (message.length > 1000) {
     return res.status(413).json({ error: "Message is too long. Limit it to 1000 characters." });
   }
@@ -47,10 +41,15 @@ export default async function handler(req, res) {
       }
     );
 
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      console.error("Gemini API error:", response.status, data?.error?.message || "Unknown error");
-      return res.status(502).json({ error: "Gemini could not answer. Check the model access and API key in Vercel." });
+      const upstreamMessage = data?.error?.message || "Google returned an unspecified error.";
+      console.error("Gemini API error:", response.status, upstreamMessage);
+      return res.status(502).json({
+        error: "Gemini API rejected the request.",
+        upstreamStatus: response.status,
+        details: upstreamMessage
+      });
     }
 
     const reply = data?.candidates?.[0]?.content?.parts
@@ -59,12 +58,13 @@ export default async function handler(req, res) {
       .trim();
 
     if (!reply) {
-      return res.status(502).json({ error: "Gemini returned an empty response. Please try again." });
+      console.error("Gemini returned no text:", JSON.stringify(data?.promptFeedback || data?.candidates?.[0]?.finishReason || {}));
+      return res.status(502).json({ error: "Gemini returned no text. Please try another message." });
     }
 
     return res.status(200).json({ reply });
   } catch (error) {
     console.error("Chat backend error:", error);
-    return res.status(500).json({ error: "The chat service encountered an unexpected error." });
+    return res.status(500).json({ error: "The chat service could not reach Google. Check the Vercel function logs." });
   }
 }
