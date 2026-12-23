@@ -1,27 +1,43 @@
-# FF AI Companion — Android prototype 0.5
+# RK Free Fire AI Companion
 
-A coaching companion for Android. It does not automate taps, aiming, firing, movement, or bypass game protections.
+An offline-first Free Fire learning companion with optional online AI coaching.
 
-## Included
-- Expanded Skill Academy with Free Fire history, game evolution, modes, weapons, character abilities, maps, aiming, headshot fundamentals, movement, survival, teamwork, ranked play, match review, fair play and account safety lessons. Lessons include beginner/intermediate/advanced labels and local progress tracking.
-- User-controlled Android screen capture with a foreground notification and stop control.
-- On-device ML Kit OCR and spoken reminders for a small set of visible text cues.
-- A short, local-only OCR diagnostic sample stored on the device; captured frames are not uploaded.
-- Match Review: enter eliminations, damage, placement and survival time to save a local practice score and receive suggested drills.
-- Match review data is stored in app-private preferences and remains on the device.
+## OpenAI backend (secure server-side integration)
 
-## Honest capability limits
-This release does **not** contain a trained Free Fire scene-understanding model. It cannot reliably identify enemies, tell whether a shot was a headshot, measure crosshair placement, or infer player skill from screen pixels. The match score is based only on values the user enters and is a practice indicator, not an official rank or objective skill rating. OCR reminders depend on readable on-screen text and can miss or misread cues.
+The Android app and PWA send only a user message to `POST /api/chat`. The OpenAI API key is read only by the server from `OPENAI_API_KEY`; never put it in Android source, website JavaScript, GitHub files, or the APK.
 
-Offline lessons, OCR and rule-based voice tips are available without internet. Online AI vision is **not connected**: it requires a secure backend service, a privacy design and credentials managed outside the Android app. No API key is embedded. Screen frames are processed locally and are not sent to a server.
+### Deploy the backend to Vercel
 
-## Use
-1. Install the debug APK.
-2. Open FF AI Companion and tap **START LIVE COACHING**.
-3. Approve Android's screen-capture prompt.
-4. Switch to Free Fire. Android shows a persistent capture notification.
-5. Return to the companion and tap **STOP COMPANION** when finished.
-6. Open **MATCH REVIEW** after a match and enter the results shown in-game.
+1. Import this GitHub repository into Vercel and deploy from the repository root (the folder containing `package.json` and `api/`).
+2. Create an Upstash Redis database and copy its REST URL and REST token.
+3. In Vercel → Project → Settings → Environment Variables, add:
+   - `OPENAI_API_KEY`: an OpenAI API key from the project owner.
+   - `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`: the Upstash REST credentials.
+   - `ALLOWED_ORIGINS`: comma-separated exact browser origins allowed to call the API, for example the deployed GitHub Pages origin. Do not include a trailing slash. Native Android requests without an Origin header are accepted.
+   - Optional `OPENAI_MODEL`: defaults to `gpt-4.1-mini`.
+4. Redeploy after adding the variables. Your endpoint will be `https://YOUR-VERCEL-DOMAIN/api/chat`.
+5. In the Android app's **ONLINE AI CHAT** section, enter that HTTPS URL and send a test question. In the PWA, enter the same URL under **AI connection**, save it, and send a test question.
 
-## Build
-GitHub Actions builds a debug APK on pushes and manual workflow dispatch. Download the FF-AI-Companion-debug-APK artifact from a successful workflow run. A source update is not proof of a successful build; check that the workflow completed successfully before installing.
+Use a trusted adult or project owner to create/manage API billing and secrets if needed. Never send API keys or Upstash tokens in chat or commit them to GitHub. Set usage limits/budget alerts in the OpenAI project dashboard.
+
+### Backend protections
+
+- OpenAI credentials remain server-side.
+- Requests are limited to 20 per minute per client IP using Upstash Redis; requests fail closed if rate limiting is not configured.
+- Message length is capped at 2,000 characters; only POST JSON is accepted.
+- Browser origins are checked against `ALLOWED_ORIGINS`; native Android requests do not send a browser Origin.
+- Upstream errors and credentials are not exposed in API responses.
+- The backend sends text prompts only. Android screen-capture frames are not uploaded to OpenAI.
+
+### Local development
+
+Install Node.js 20+, then run `npm install` and `npx vercel dev`. Configure the environment variables above in your local Vercel environment. Do not commit a real `.env` file.
+
+## Existing app capabilities
+
+- Offline lessons and Skill Academy content.
+- Local match review and on-device coaching features.
+- Optional OpenAI chat when the secure backend is deployed and configured.
+- No automated aiming, firing, tapping, game-memory reading, or anti-cheat bypass.
+
+A source change is not proof of a successful APK build or deployed AI service. Verify the GitHub Actions build and complete the Vercel environment setup before treating online AI as live.
