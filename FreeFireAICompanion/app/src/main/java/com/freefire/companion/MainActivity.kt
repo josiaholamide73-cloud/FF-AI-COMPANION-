@@ -5,16 +5,23 @@ import android.graphics.Color
 import android.view.ViewGroup
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
     private lateinit var answer: TextView
+    private lateinit var endpoint: EditText
+    private lateinit var question: EditText
+    private val executor = Executors.newSingleThreadExecutor()
     private val tips = listOf(
         "Aim control" to "Keep your crosshair near upper-chest level, use small controlled adjustments, and practise slowly in Training Ground.",
-        "Movement" to "Use cover before rotating. Avoid crossing open areas when a safer route is available, and pause briefly to check your surroundings.",
+        "Movement" to "Use cover before rotating. Avoid crossing open areas when a safer route is available, and check your surroundings.",
         "Survival" to "Choose fights carefully. Heal and reload in safe moments, keep track of the zone, and avoid chasing every opponent.",
         "Teamwork" to "Share enemy locations clearly, stay close enough to support teammates, and coordinate before pushing.",
-        "Loadout" to "Choose weapons that suit the range you prefer. Practise recoil control with one weapon at a time rather than changing everything at once.",
-        "Match review" to "After a match, identify one decision that worked and one you would change. Practise that single improvement in your next session.",
+        "Loadout" to "Choose weapons that suit the range you prefer. Practise recoil control with one weapon at a time.",
+        "Match review" to "Identify one decision that worked and one you would change. Practise that single improvement next time.",
         "Fair play" to "Use the game's normal controls. Avoid cheats, modified clients, macros, and tools that automate aiming or firing."
     )
 
@@ -32,31 +39,78 @@ class MainActivity : AppCompatActivity() {
                 setPadding(0, 8, 0, 8)
             }
         page.addView(label("FF  AI COMPANION", 27f, Color.WHITE, true))
-        page.addView(label("OFFLINE COACHING • ANDROID", 12f, Color.rgb(75, 225, 190), true))
+        page.addView(label("OFFLINE COACHING • ONLINE AI", 12f, Color.rgb(75, 225, 190), true))
         page.addView(label("Your practice hub", 22f, Color.WHITE, true))
-        page.addView(label("Offline lessons and coaching tips are ready. Online AI chat is not connected until a secure backend is configured.", 14f, Color.LTGRAY))
-        page.addView(label("COACHING LESSONS", 16f, Color.rgb(75, 225, 190), true))
+        page.addView(label("Offline lessons work without internet. Online AI chat needs your own secure HTTPS backend. No API key is stored in this app.", 14f, Color.LTGRAY))
+        val scroll = ScrollView(this)
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(label("COACHING LESSONS", 16f, Color.rgb(75, 225, 190), true))
         answer = label("Choose a lesson to get a practical tip.", 15f, Color.WHITE)
         answer.setBackgroundColor(Color.rgb(24, 39, 52))
         answer.setPadding(16, 16, 16, 16)
-        val scroll = ScrollView(this)
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         tips.forEach { (title, body) ->
-            val button = Button(this).apply {
+            content.addView(Button(this).apply {
                 text = title
                 setOnClickListener { answer.text = "$title\n\n$body" }
-            }
-            content.addView(button, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ))
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         content.addView(answer)
-        content.addView(label("AI CHAT STATUS", 16f, Color.rgb(75, 225, 190), true))
-        content.addView(label("Not configured — no AI server is connected. Offline lessons above work without internet. This app does not claim to analyse live gameplay.", 13f, Color.LTGRAY))
+        content.addView(label("ONLINE AI CHAT", 16f, Color.rgb(75, 225, 190), true))
+        endpoint = EditText(this).apply {
+            hint = "Secure HTTPS backend URL"
+            setSingleLine(true)
+            setText(getPreferences(MODE_PRIVATE).getString("backend_url", ""))
+        }
+        question = EditText(this).apply { hint = "Ask your AI coach…"; minLines = 2 }
+        content.addView(endpoint)
+        content.addView(question)
+        val chatStatus = label("Not connected — configure a backend URL to enable AI replies.", 13f, Color.LTGRAY)
+        content.addView(chatStatus)
+        content.addView(Button(this).apply {
+            text = "SEND TO AI COACH"
+            setOnClickListener {
+                val urlText = endpoint.text.toString().trim()
+                val prompt = question.text.toString().trim()
+                if (!urlText.startsWith("https://")) {
+                    chatStatus.text = "Enter a secure HTTPS backend URL first."
+                } else if (prompt.isEmpty()) {
+                    chatStatus.text = "Type a message first."
+                } else {
+                    getPreferences(MODE_PRIVATE).edit().putString("backend_url", urlText).apply()
+                    chatStatus.text = "Connecting…"
+                    executor.execute {
+                        try {
+                            val connection = (URL(urlText).openConnection() as HttpURLConnection).apply {
+                                requestMethod = "POST"
+                                connectTimeout = 12000
+                                readTimeout = 20000
+                                doOutput = true
+                                setRequestProperty("Content-Type", "application/json")
+                            }
+                            connection.outputStream.use { it.write(JSONObject().put("message", prompt).toString().toByteArray(Charsets.UTF_8)) }
+                            val code = connection.responseCode
+                            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                            val body = stream?.bufferedReader()?.use { it.readText() } ?: ""
+                            connection.disconnect()
+                            if (code !in 200..299) throw Exception("Server returned HTTP $code")
+                            val reply = JSONObject(body).optString("reply", "")
+                            if (reply.isBlank()) throw Exception("Server response did not contain a reply")
+                            runOnUiThread { chatStatus.text = reply }
+                        } catch (error: Exception) {
+                            runOnUiThread { chatStatus.text = "AI connection failed: ${error.message ?: "unknown error"}. Offline lessons remain available." }
+                        }
+                    }
+                }
+            }
+        })
+        content.addView(label("Live gameplay recognition is not connected. This companion does not claim to analyse the game screen.", 12f, Color.GRAY))
         scroll.addView(content)
-        page.addView(scroll, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
-        ))
+        page.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(page)
+    }
+
+    override fun onDestroy() {
+        executor.shutdownNow()
+        super.onDestroy()
     }
 }
