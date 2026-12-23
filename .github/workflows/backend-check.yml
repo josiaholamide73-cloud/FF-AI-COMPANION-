@@ -1,0 +1,25 @@
+name: Validate Gemini backend
+
+on:
+  pull_request:
+    branches: ["main"]
+  push:
+    branches: ["main", "feat/openai-secure-backend"]
+
+permissions:
+  contents: read
+
+jobs:
+  backend-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install backend dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Check backend JavaScript syntax
+        run: node --check api/chat.js
+      - name: Validate package metadata
+        run: node -e "JSON.parse(require('node:fs').readFileSync('package.json', 'utf8')); console.log('package.json is valid JSON')"
