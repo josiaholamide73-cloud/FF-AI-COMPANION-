@@ -28,10 +28,74 @@ main{max-width:900px;margin:auto;padding:8px 16px 42px}.status{display:flex;gap:
 <section class="card lesson" id="routine"><div class="kicker">LESSON 02</div><h2>Your 10-minute routine</h2><ol><li><b>2 min:</b> warm up by tracking stationary targets.</li><li><b>3 min:</b> practise controlled bursts.</li><li><b>3 min:</b> move between targets while keeping your aim steady.</li><li><b>2 min:</b> review what felt difficult and repeat that part next time.</li></ol></section>
 <section class="card lesson" id="sensitivity"><div class="kicker">LESSON 03</div><h2>Sensitivity tuning</h2><ul><li>There is no single best sensitivity for everyone.</li><li>Change only one setting at a time in the game's own settings.</li><li>Test each change in Training Ground before deciding.</li><li>Keep settings that feel controlled and comfortable on your screen.</li></ul></section>
 <section class="card lesson" id="fairplay"><div class="kicker">FAIR PLAY</div><h2>Safe companion use</h2><p>This app provides learning tips only. It does not aim, fire, tap, read game memory, modify game files, or bypass anti-cheat. Use the official game controls and follow the game's rules.</p></section>
-<div class="footer">Works offline after the first successful visit · No sign-in required</div>
+
+<section class="card" style="margin-top:14px">
+  <div class="kicker">OFFLINE COACH</div><h2>Quick coaching question</h2>
+  <p>Ask about aim, movement, survival, teamwork or match review. This local helper works without internet.</p>
+  <label for="coachQuestion">Your question</label>
+  <input id="coachQuestion" maxlength="240" placeholder="e.g. How can I improve my aim?" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0b151e;color:var(--ink);margin-top:8px">
+  <button class="btn" id="coachAsk" type="button">Get offline tip</button>
+  <div id="coachAnswer" class="tip" role="status" aria-live="polite">Your coaching tip will appear here.</div>
+</section>
+<section class="card" style="margin-top:14px">
+  <div class="kicker">ONLINE AI CHAT</div><h2>AI connection</h2>
+  <p id="aiStatus">Not configured · Online AI chat needs a secure server endpoint. No API key is stored in this app.</p>
+  <label for="apiEndpoint">Your secure backend URL (optional)</label>
+  <input id="apiEndpoint" type="url" placeholder="https://your-domain.example/api/chat" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0b151e;color:var(--ink);margin-top:8px">
+  <button class="btn secondary" id="saveEndpoint" type="button">Save backend URL</button>
+  <div style="display:flex;gap:8px;margin-top:12px">
+    <input id="aiQuestion" maxlength="1000" placeholder="Message the online AI…" style="flex:1;min-width:0;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0b151e;color:var(--ink)">
+    <button class="btn" id="sendAI" type="button" style="margin-top:0">Send</button>
+  </div>
+  <div id="aiReply" class="tip" role="status" aria-live="polite">AI replies will appear here when a backend is configured.</div>
+</section>
+<div class="footer">Offline lessons work without internet · Online AI requires your own secure backend · No API key is embedded</div>
 </main>
 <script>
 const lessons=[...document.querySelectorAll('.lesson')];
+const localCoach=[
+  [/aim|headshot|crosshair|sensitivity/i,"Keep your crosshair near upper-chest level, use small controlled adjustments, and practise slowly in Training Ground. Change one sensitivity setting at a time."],
+  [/move|movement|rotate|position|cover/i,"Move between safe cover, avoid unnecessary open crossings, and check your surroundings before rotating."],
+  [/surviv|zone|heal|safe/i,"Watch the zone, heal and reload in safe moments, and choose fights carefully instead of chasing every opponent."],
+  [/team|squad|friend|communicat/i,"Share enemy locations clearly, stay close enough to support teammates, and coordinate before pushing."],
+  [/weapon|loadout|gun|recoil/i,"Choose a loadout that suits your preferred range. Practise one weapon at a time and focus on controlled bursts."],
+  [/review|improve|match|mistake/i,"After each match, identify one decision that worked and one you would change. Practise that single improvement next session."],
+  [/cheat|hack|script|macro/i,"Keep play fair: use normal game controls and avoid cheats, modified clients, macros, or automated aiming."]
+];
+document.getElementById('coachAsk').addEventListener('click',()=>{
+ const q=document.getElementById('coachQuestion').value.trim();
+ const hit=localCoach.find(([pattern])=>pattern.test(q));
+ document.getElementById('coachAnswer').textContent=!q?'Type a coaching question first.':hit?hit[1]:'Try asking about aim, movement, survival, teamwork, loadouts, or match review. Practise one skill at a time.';
+});
+const endpointInput=document.getElementById('apiEndpoint'), aiStatus=document.getElementById('aiStatus'), aiReply=document.getElementById('aiReply');
+let endpoint='';
+try{endpoint=localStorage.getItem('ff-ai-endpoint')||'';}catch(e){}
+endpointInput.value=endpoint;
+function updateAIStatus(){aiStatus.textContent=endpoint?'Backend URL saved. Connection is checked when you send a message.':'Not configured · Online AI chat needs a secure server endpoint. No API key is stored in this app.';}
+updateAIStatus();
+document.getElementById('saveEndpoint').addEventListener('click',()=>{
+ const value=endpointInput.value.trim();
+ if(value && (!/^https:\/\//i.test(value))){aiStatus.textContent='Use a secure HTTPS backend URL.';return;}
+ endpoint=value;
+ try{localStorage.setItem('ff-ai-endpoint',endpoint);}catch(e){}
+ updateAIStatus();
+});
+async function sendAI(){
+ const message=document.getElementById('aiQuestion').value.trim();
+ if(!message){aiReply.textContent='Type a message first.';return;}
+ if(!endpoint){aiReply.textContent='AI is not connected yet. Set up a secure backend URL first. The offline coach above is available now.';return;}
+ aiReply.textContent='Connecting…';
+ try{
+  const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message})});
+  if(!response.ok)throw new Error('Server returned HTTP '+response.status);
+  const data=await response.json();
+  const reply=typeof data.reply==='string'?data.reply:typeof data.message==='string'?data.message:'The server response did not contain a reply.';
+  aiReply.textContent=reply;
+ }catch(error){aiReply.textContent='Could not reach the AI backend: '+error.message+'. Check the HTTPS URL and server status.';}
+}
+document.getElementById('sendAI').addEventListener('click',sendAI);
+document.getElementById('aiQuestion').addEventListener('keydown',e=>{if(e.key==='Enter')sendAI();});
+
 document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>{const target=document.getElementById(b.dataset.open);const was=target.classList.contains('show');lessons.forEach(x=>x.classList.remove('show'));if(!was){target.classList.add('show');target.scrollIntoView({behavior:'smooth',block:'nearest'});}}));
 const network=document.getElementById('network');function net(){network.textContent=navigator.onLine?'Online · lessons available offline':'Offline mode · lessons ready';}addEventListener('online',net);addEventListener('offline',net);net();
 let promptEvent;const install=document.getElementById('install');addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e});addEventListener('appinstalled',()=>{install.textContent='App installed';install.disabled=true});install.addEventListener('click',async()=>{if(promptEvent){promptEvent.prompt();await promptEvent.userChoice;promptEvent=null}else{alert('To install: open your browser menu and choose “Install app” or “Add to Home screen”.')}});
