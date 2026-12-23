@@ -7,6 +7,15 @@ android {
     namespace = "com.freefire.companion"
     compileSdk = 35
 
+    // Keep Java and Kotlin bytecode targets aligned for Android builds.
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
     defaultConfig {
         applicationId = "com.freefire.companion"
         minSdk = 26
