@@ -89,6 +89,7 @@ async function sendAI(){
   const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message})});
   if(!response.ok)throw new Error('Server returned HTTP '+response.status);
   const data=await response.json();
+  if(!response.ok)throw new Error(typeof data.error==='string'?data.error:'Server returned HTTP '+response.status);
   const reply=typeof data.reply==='string'?data.reply:typeof data.message==='string'?data.message:'The server response did not contain a reply.';
   aiReply.textContent=reply;
  }catch(error){aiReply.textContent='Could not reach the AI backend: '+error.message+'. Check the HTTPS URL and server status.';}
