@@ -1,4 +1,4 @@
-name: Validate OpenAI backend
+name: Validate Gemini backend
 
 on:
   pull_request:
