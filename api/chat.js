@@ -85,7 +85,11 @@ export default async function handler(req, res) {
       });
     }
     const data = await upstream.json();
-    const reply = typeof data.output_text === "string" ? data.output_text.trim() : "";
+    const reply = Array.isArray(data.output)
+      ? data.output.flatMap((item) => Array.isArray(item.content) ? item.content : [])
+          .filter((item) => item.type === "output_text" && typeof item.text === "string")
+          .map((item) => item.text).join("\\n").trim()
+      : "";
     if (!reply) return send(res, 502, { error: "The AI returned an empty response. Please try again." });
     return send(res, 200, { reply, model: MODEL });
   } catch (error) {
