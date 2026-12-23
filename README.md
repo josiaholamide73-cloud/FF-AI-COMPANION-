@@ -1,27 +1,19 @@
-# FF AI Companion — Android prototype 0.5
+# FF AI Companion — Android coaching app
 
-A coaching companion for Android. It does not automate taps, aiming, firing, movement, or bypass game protections.
+An Android companion for fair-play Free Fire practice. It does not automate taps, aiming, firing, movement, or bypass game protections.
 
-## Included
-- Expanded Skill Academy with Free Fire history, game evolution, modes, weapons, character abilities, maps, aiming, headshot fundamentals, movement, survival, teamwork, ranked play, match review, fair play and account safety lessons. Lessons include beginner/intermediate/advanced labels and local progress tracking.
-- User-controlled Android screen capture with a foreground notification and stop control.
-- On-device ML Kit OCR and spoken reminders for a small set of visible text cues.
-- A short, local-only OCR diagnostic sample stored on the device; captured frames are not uploaded.
-- Match Review: enter eliminations, damage, placement and survival time to save a local practice score and receive suggested drills.
-- Match review data is stored in app-private preferences and remains on the device.
+## Available in this build
+- Seven offline Training Academy modules covering aim, movement, survival, loadouts, teamwork, match review, and account safety.
+- Local lesson-completion tracking.
+- Offline Match Review: enter eliminations, damage, placement and survival time to save a practice score and receive a suggested area to work on.
+- Optional AI chat connection to a user-managed HTTPS backend. The backend must accept a JSON POST body containing `message` and return JSON containing a non-empty `reply`. No API key is embedded in the Android app.
+- RK / ROHAN KISHIBE branding.
 
-## Honest capability limits
-This release does **not** contain a trained Free Fire scene-understanding model. It cannot reliably identify enemies, tell whether a shot was a headshot, measure crosshair placement, or infer player skill from screen pixels. The match score is based only on values the user enters and is a practice indicator, not an official rank or objective skill rating. OCR reminders depend on readable on-screen text and can miss or misread cues.
+## Important limitations
+- The Match Review score is a simple practice indicator based only on values entered by the user. It is not an official rank or objective measure of skill.
+- Live gameplay analysis, OCR, enemy detection, headshot recognition, crosshair measurement and online AI vision are not implemented in this build.
+- The screen-capture permission service is not a gameplay-analysis engine. Do not interpret its presence as proof that the app can read or understand game frames.
+- AI chat remains unavailable until a compatible secure backend is configured.
 
-Offline lessons, OCR and rule-based voice tips are available without internet. Online AI vision is **not connected**: it requires a secure backend service, a privacy design and credentials managed outside the Android app. No API key is embedded. Screen frames are processed locally and are not sent to a server.
-
-## Use
-1. Install the debug APK.
-2. Open FF AI Companion and tap **START LIVE COACHING**.
-3. Approve Android's screen-capture prompt.
-4. Switch to Free Fire. Android shows a persistent capture notification.
-5. Return to the companion and tap **STOP COMPANION** when finished.
-6. Open **MATCH REVIEW** after a match and enter the results shown in-game.
-
-## Build
-GitHub Actions builds a debug APK on pushes and manual workflow dispatch. Download the FF-AI-Companion-debug-APK artifact from a successful workflow run. A source update is not proof of a successful build; check that the workflow completed successfully before installing.
+## Build and test
+GitHub Actions runs Android unit tests and builds a debug APK for pushes to main and pull requests targeting main. Download the APK artifact only from a successful workflow run. A successful build does not replace installation and runtime testing on a physical Android device.
