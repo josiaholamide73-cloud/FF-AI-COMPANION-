@@ -16,13 +16,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var question: EditText
     private val executor = Executors.newSingleThreadExecutor()
     private val tips = listOf(
-        "Aim control" to "Keep your crosshair near upper-chest level, use small controlled adjustments, and practise slowly in Training Ground.",
-        "Movement" to "Use cover before rotating. Avoid crossing open areas when a safer route is available, and check your surroundings.",
-        "Survival" to "Choose fights carefully. Heal and reload in safe moments, keep track of the zone, and avoid chasing every opponent.",
-        "Teamwork" to "Share enemy locations clearly, stay close enough to support teammates, and coordinate before pushing.",
-        "Loadout" to "Choose weapons that suit the range you prefer. Practise recoil control with one weapon at a time.",
-        "Match review" to "Identify one decision that worked and one you would change. Practise that single improvement next time.",
-        "Fair play" to "Use the game's normal controls. Avoid cheats, modified clients, macros, and tools that automate aiming or firing."
+        "01 · Aim and Accuracy" to "LEVEL: BEGINNER → ADVANCED\nGOAL: Build consistent, controlled aim.\n\nLESSON 1 — Crosshair placement: Keep your crosshair around the expected target height before an encounter.\nLESSON 2 — Tracking: Follow a moving target smoothly instead of making large, rushed corrections.\nLESSON 3 — Recoil awareness: Practise short bursts and learn how each weapon behaves.\nPRACTICE: Spend a short Training Ground session on accuracy first, then gradually add movement.\nCHECKPOINT: Can you keep your aim controlled while changing direction?",
+        "02 · Movement and Positioning" to "LEVEL: BEGINNER → ADVANCED\nGOAL: Move with purpose and use cover.\n\nLESSON 1 — Cover: Plan where you will move next before leaving protection.\nLESSON 2 — Rotations: Watch the safe zone and choose routes with useful cover.\nLESSON 3 — Awareness: Check nearby surroundings and avoid predictable movement.\nPRACTICE: In a match, identify two safe cover points before rotating.\nCHECKPOINT: Did your movement leave you exposed unnecessarily?",
+        "03 · Survival and Game Sense" to "LEVEL: INTERMEDIATE\nGOAL: Make better decisions throughout a match.\n\nLESSON 1 — Zone awareness: Check the map regularly and avoid late rotations.\nLESSON 2 — Resources: Keep track of healing items and ammunition.\nLESSON 3 — Fight selection: Consider your position, supplies and teammates before engaging.\nPRACTICE: Review one decision after each match.\nCHECKPOINT: What information would have helped you make a better decision?",
+        "04 · Weapons and Loadouts" to "LEVEL: BEGINNER → INTERMEDIATE\nGOAL: Choose equipment that suits your play style.\n\nLESSON 1 — Range: Match weapon choices to the distances you prefer.\nLESSON 2 — Familiarity: Practise with a small selection of weapons rather than changing constantly.\nLESSON 3 — Balance: Consider range, reload time and team needs when choosing a loadout.\nPRACTICE: Use one familiar loadout for several matches and review what worked.\nCHECKPOINT: Which range did your loadout handle best?",
+        "05 · Teamwork and Communication" to "LEVEL: INTERMEDIATE\nGOAL: Help your squad make coordinated decisions.\n\nLESSON 1 — Callouts: Share clear, useful enemy and zone information.\nLESSON 2 — Support: Stay close enough to help teammates without grouping carelessly.\nLESSON 3 — Coordination: Agree on a plan before moving or engaging.\nPRACTICE: Make concise callouts and check that teammates understand the plan.\nCHECKPOINT: Did your communication help the team act together?",
+        "06 · Match Review and Improvement" to "LEVEL: INTERMEDIATE → ADVANCED\nGOAL: Turn match experience into a learning plan.\n\nLESSON 1 — Review: Recall the key decisions from the match.\nLESSON 2 — Identify: Choose one thing that worked and one thing to improve.\nLESSON 3 — Focus: Practise one improvement at a time instead of changing everything.\nPRACTICE: After a match, write one lesson and apply it in your next session.\nCHECKPOINT: Can you name one specific improvement to practise?",
+        "07 · Fair Play and Account Safety" to "LEVEL: ALL PLAYERS\nGOAL: Keep your account and gameplay fair.\n\nLESSON 1 — Official controls: Use the game's normal settings and controls.\nLESSON 2 — Avoid cheats: Do not use modified clients, scripts, macros or automated aiming tools.\nLESSON 3 — Account safety: Never share passwords or verification codes.\nPRACTICE: Review your settings and keep your account credentials private.\nCHECKPOINT: Are your tools and settings compliant with the game's rules?"
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,8 +54,8 @@ class MainActivity : AppCompatActivity() {
         page.addView(label("Offline lessons work without internet. Online AI chat needs your own secure HTTPS backend. No API key is stored in this app.", 14f, Color.LTGRAY))
         val scroll = ScrollView(this)
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        content.addView(label("COACHING LESSONS", 16f, Color.rgb(75, 225, 190), true))
-        answer = label("Choose a lesson to get a practical tip.", 15f, Color.WHITE)
+        content.addView(label("TRAINING ACADEMY · 7 MODULES", 16f, Color.rgb(75, 225, 190), true))
+        answer = label("Choose a module to open its lessons, practice task and checkpoint. Modules work offline.", 15f, Color.WHITE)
         answer.setBackgroundColor(Color.rgb(24, 39, 52))
         answer.setPadding(16, 16, 16, 16)
         tips.forEach { (title, body) ->
