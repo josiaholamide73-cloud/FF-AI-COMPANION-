@@ -38,7 +38,17 @@ class MainActivity : AppCompatActivity() {
                 if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setPadding(0, 8, 0, 8)
             }
-        page.addView(label("FF  AI COMPANION", 27f, Color.WHITE, true))
+        val logoRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+        val monogram = label("RK", 42f, Color.rgb(85, 224, 189), true).apply {
+            typeface = android.graphics.Typeface.create("serif", android.graphics.Typeface.BOLD_ITALIC)
+            setPadding(0, 0, 18, 0)
+        }
+        logoRow.addView(monogram)
+        val wordmark = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        wordmark.addView(label("ROHAN KISHIBE", 21f, Color.WHITE, true))
+        wordmark.addView(label("RK  •  FREE FIRE COMPANION", 10f, Color.rgb(85, 224, 189), true))
+        logoRow.addView(wordmark)
+        page.addView(logoRow)
         page.addView(label("OFFLINE COACHING • ONLINE AI", 12f, Color.rgb(75, 225, 190), true))
         page.addView(label("Your practice hub", 22f, Color.WHITE, true))
         page.addView(label("Offline lessons work without internet. Online AI chat needs your own secure HTTPS backend. No API key is stored in this app.", 14f, Color.LTGRAY))
