@@ -1,6 +1,11 @@
 name: Android APK
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "FreeFireAICompanion/**"
+      - ".github/workflows/android-apk.yml"
   push:
     branches: [main]
     paths:
