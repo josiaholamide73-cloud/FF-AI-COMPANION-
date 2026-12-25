@@ -11,6 +11,8 @@ import android.media.projection.MediaProjectionManager
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
@@ -23,6 +25,22 @@ import androidx.appcompat.app.AppCompatActivity
 class MainActivity : AppCompatActivity() {
     private lateinit var status: TextView
     private lateinit var lesson: TextView
+    private lateinit var screenAnalysis: TextView
+    private val uiHandler = Handler(Looper.getMainLooper())
+    private val refreshScreenAnalysis = object : Runnable {
+        override fun run() {
+            if (::screenAnalysis.isInitialized) {
+                val prefs = getSharedPreferences("live_coach", MODE_PRIVATE)
+                val latest = prefs.getString("latest_ai_analysis", "").orEmpty()
+                screenAnalysis.text = if (latest.isBlank()) {
+                    "Waiting for RK's first screen analysis. Start sharing and keep the RK server URL saved."
+                } else {
+                    latest
+                }
+            }
+            uiHandler.postDelayed(this, 1500L)
+        }
+    }
     private val bg = Color.rgb(11, 14, 20)
     private val panel = Color.rgb(23, 29, 40)
     private val white = Color.rgb(245, 247, 250)
@@ -46,7 +64,12 @@ class MainActivity : AppCompatActivity() {
             }
             try {
                 startForegroundService(service)
-                status.text = "● LIVE COACHING ACTIVE  •  ON-DEVICE"
+                val endpoint = getSharedPreferences("rk_settings", MODE_PRIVATE).getString("ai_endpoint", "").orEmpty()
+                status.text = if (endpoint.isBlank()) {
+                    "● SCREEN CAPTURE ACTIVE · LOCAL TIPS ONLY"
+                } else {
+                    "● LIVE SCREEN SHARE ACTIVE · RK AI CONNECTED"
+                }
                 status.setTextColor(cyan)
             } catch (_: Exception) {
                 status.text = "● COACHING COULD NOT START — PLEASE TRY AGAIN"
@@ -78,6 +101,17 @@ class MainActivity : AppCompatActivity() {
     private fun launchScreenCapture() {
         val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         captureLauncher.launch(manager.createScreenCaptureIntent())
+    }
+
+    override fun onResume() {
+        super.onResume()
+        uiHandler.removeCallbacks(refreshScreenAnalysis)
+        uiHandler.post(refreshScreenAnalysis)
+    }
+
+    override fun onPause() {
+        uiHandler.removeCallbacks(refreshScreenAnalysis)
+        super.onPause()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -189,11 +223,24 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        section("LIVE ASSISTANT")
-        addButton("▶   START LIVE COACHING", orange) {
+        section("LIVE SCREEN SHARE")
+        val liveScreen = cardColumn()
+        liveScreen.addView(text("SHOW RK YOUR SCREEN", 17f, white, true))
+        liveScreen.addView(text("Share your screen with Android's permission prompt. RK analyses a compressed still frame about every five seconds while sharing is active.", 13f, muted).apply {
+            setPadding(0, dp(6), 0, dp(12))
+        })
+        screenAnalysis = text("Waiting for RK's first screen analysis. Start sharing and keep the RK server URL saved.", 14f, white).apply {
+            setPadding(dp(13), dp(13), dp(13), dp(13))
+            background = rounded(Color.rgb(12, 35, 39), 14, Color.rgb(35, 112, 126), 1)
+        }
+        liveScreen.addView(text("LATEST RK ANALYSIS", 11f, cyan, true))
+        liveScreen.addView(android.view.View(this), LinearLayout.LayoutParams(1, dp(7)))
+        liveScreen.addView(screenAnalysis, matchWrap())
+        addCard(liveScreen, cyan)
+        addButton("▶   START LIVE SCREEN SHARE", orange) {
             startCoaching()
         }
-        addButton("■   STOP COACHING", Color.rgb(53, 65, 82)) {
+        addButton("■   STOP SCREEN SHARE", Color.rgb(53, 65, 82)) {
             stopService(Intent(this, CaptureService::class.java))
             status.text = "● SCREEN SHARING STOPPED"
             status.setTextColor(orange)
@@ -252,7 +299,7 @@ class MainActivity : AppCompatActivity() {
 
         section("TRANSPARENCY")
         val note = cardColumn()
-        note.addView(text("Screen sharing requires your permission. When an HTTPS RK server URL is saved, a compressed screen frame is sent about every five seconds for AI analysis. Frames are not saved by this app. Local OCR tips continue if offline. No gameplay inputs are automated.", 12f, muted))
+        note.addView(text("Screen sharing starts only after you approve Android's permission prompt. While sharing is active and an HTTPS RK server URL is saved, compressed screen frames are sent about every five seconds for AI analysis. The app displays RK's latest returned analysis here. Local OCR tips can continue offline. No gameplay inputs are automated.", 12f, muted))
         addCard(note)
 
         val scroll = ScrollView(this).apply { isFillViewport = true; clipToPadding = false }
