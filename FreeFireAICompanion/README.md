@@ -1,20 +1,24 @@
-# FF AI Companion — Android prototype
+# RK — Free Fire MAX Companion for Android
 
-This is an Android Studio starter project for a permitted Free Fire coaching companion.
+RK is a separate Android companion app for Free Fire MAX. It uses Android's official, user-approved MediaProjection screen-sharing prompt; it does not modify Free Fire MAX or interact with its controls.
 
-## Current prototype
-- Native Android app shell.
-- User-triggered Android MediaProjection permission flow.
-- Foreground notification while screen sharing is active.
-- Stop control.
+## Live companion flow
 
-## Not implemented yet
-This prototype does **not** yet read or analyse frames, identify enemies, provide live AI advice, or create an APK. Those require a frame-processing pipeline and an on-device vision model or a secure backend. Screen capture is user-consented and does not automate game controls or bypass anti-cheat.
+1. Open RK and confirm the secure backend URL is set to the RK `/api/chat` endpoint.
+2. Tap **START LIVE SCREEN COACHING**.
+3. Accept Android's screen-sharing permission prompt.
+4. Switch to Free Fire MAX. RK continues screen capture in a foreground service.
+5. RK sends a reduced JPEG still frame to its HTTPS backend approximately every six seconds and shows the AI's reply when it returns.
+6. Return to RK and tap **STOP SCREEN SHARING** to end capture immediately. Android also exposes the active screen-capture notification and system stop controls.
+
+## Privacy and fair-play limits
+
+- Screen capture starts only after the user taps the start button and approves Android's system prompt.
+- While sharing is active, screen frames are sent to the configured RK backend for AI analysis. Do not share private messages, passwords, payment screens, or other sensitive content.
+- Frames are reduced in size before upload. Temporary network errors do not stop the local capture; the next frame may be tried.
+- RK does not read game memory, inspect private game files, inject code, automate taps, aim, fire, or bypass anti-cheat.
+- The AI can only comment on what is visible in the submitted frame. It cannot reliably identify every enemy, infer hidden game state, or guarantee coaching accuracy.
 
 ## Build
-1. Open this folder in Android Studio.
-2. Let Gradle sync (Android SDK 35 and JDK 17 are recommended).
-3. Run the app configuration on an Android device.
-4. Tap **START SCREEN SHARING** and accept Android's system prompt.
 
-The project uses Android Gradle Plugin 8.7.3 and Kotlin 2.0.21.
+Open this folder in Android Studio with JDK 17 and Android SDK 35, or use the **Android APK** GitHub Actions workflow. The workflow builds a debug APK and uploads it as the `FF-AI-Companion-debug-APK` artifact. Verify the workflow succeeds before installing the artifact.
