@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -40,6 +41,7 @@ class MainActivity : AppCompatActivity() {
         if (result.resultCode == Activity.RESULT_OK && result.data != null) {
             val service = Intent(this, CaptureService::class.java).apply {
                 putExtra("resultCode", result.resultCode)
+                putExtra("aiEndpoint", getSharedPreferences("rk_settings", MODE_PRIVATE).getString("ai_endpoint", "").orEmpty())
                 putExtra("data", result.data)
             }
             try {
@@ -160,6 +162,33 @@ class MainActivity : AppCompatActivity() {
         hero.addView(status)
         addCard(hero, orange)
 
+
+        section("RK AI SERVER")
+        val endpointLabel = text("Paste your deployed RK backend URL ending in /api/chat. Keep your Gemini API key only in Vercel.", 12f, muted)
+        page.addView(endpointLabel, matchWrap())
+        val endpointInput = EditText(this).apply {
+            setSingleLine(true)
+            textSize = 13f
+            setTextColor(white)
+            setHintTextColor(muted)
+            hint = "https://your-project.vercel.app/api/chat"
+            setText(getSharedPreferences("rk_settings", MODE_PRIVATE).getString("ai_endpoint", ""))
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = rounded(Color.rgb(23, 29, 40), 12, Color.rgb(43, 53, 69), 1)
+        }
+        page.addView(endpointInput, matchWrap())
+        addButton("SAVE RK SERVER URL", Color.rgb(35, 112, 126)) {
+            val value = endpointInput.text.toString().trim()
+            if (value.startsWith("https://") && value.endsWith("/api/chat")) {
+                getSharedPreferences("rk_settings", MODE_PRIVATE).edit().putString("ai_endpoint", value).apply()
+                status.text = "● RK SERVER URL SAVED"
+                status.setTextColor(cyan)
+            } else {
+                status.text = "● ENTER A VALID HTTPS URL ENDING /api/chat"
+                status.setTextColor(orange)
+            }
+        }
+
         section("LIVE ASSISTANT")
         addButton("▶   START LIVE COACHING", orange) {
             startCoaching()
@@ -223,7 +252,7 @@ class MainActivity : AppCompatActivity() {
 
         section("TRANSPARENCY")
         val note = cardColumn()
-        note.addView(text("Coaching features currently use on-device OCR and training rules. Full enemy recognition, reliable headshot detection and online AI vision are not connected yet. No gameplay inputs are automated.", 12f, muted))
+        note.addView(text("Screen sharing requires your permission. When an HTTPS RK server URL is saved, a compressed screen frame is sent about every five seconds for AI analysis. Frames are not saved by this app. Local OCR tips continue if offline. No gameplay inputs are automated.", 12f, muted))
         addCard(note)
 
         val scroll = ScrollView(this).apply { isFillViewport = true; clipToPadding = false }
