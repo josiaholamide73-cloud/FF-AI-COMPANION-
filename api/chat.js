@@ -1,18 +1,30 @@
 export default async function handler(req, res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Origin", req.headers.origin || "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
   if (req.method === "OPTIONS") return res.status(204).end();
 
+  // A simple health check makes /api/chat safe to open in a browser.
+  if (req.method === "GET") {
+    return res.status(200).json({
+      ok: true,
+      service: "RK Free Fire AI Companion",
+      endpoint: "/api/chat",
+      method: "POST"
+    });
+  }
+
   if (req.method !== "POST") {
-    res.setHeader("Allow", "POST, OPTIONS");
-    return res.status(405).json({ error: "Method not allowed" });
+    res.setHeader("Allow", "GET, POST, OPTIONS");
+    return res.status(405).json({ error: "Method not allowed. Send a POST request to /api/chat." });
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return res.status(500).json({ error: "Server is missing GEMINI_API_KEY. Add it in Vercel Environment Variables and redeploy." });
+    return res.status(500).json({
+      error: "Server is missing GEMINI_API_KEY. Add it in Vercel Environment Variables and redeploy."
+    });
   }
 
   const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
@@ -25,10 +37,13 @@ export default async function handler(req, res) {
 
   try {
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
         body: JSON.stringify({
           systemInstruction: {
             parts: [{
