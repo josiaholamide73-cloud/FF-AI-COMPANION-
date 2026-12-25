@@ -187,8 +187,9 @@ class CaptureService : Service() {
         virtualDisplay = null
         try { imageReader?.setOnImageAvailableListener(null, null); imageReader?.close() } catch (_: Exception) {}
         imageReader = null
-        try { projection?.stop() } catch (_: Exception) {}
+        val activeProjection = projection
         projection = null
+        try { activeProjection?.stop() } catch (_: Exception) {}
         captureThread?.quitSafely()
         captureThread = null
         captureHandler = null
