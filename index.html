@@ -68,14 +68,21 @@ document.getElementById('coachAsk').addEventListener('click',()=>{
  document.getElementById('coachAnswer').textContent=!q?'Type a coaching question first.':hit?hit[1]:'Try asking about aim, movement, survival, teamwork, loadouts, or match review. Practise one skill at a time.';
 });
 const endpointInput=document.getElementById('apiEndpoint'), aiStatus=document.getElementById('aiStatus'), aiReply=document.getElementById('aiReply');
-let endpoint='';
-try{endpoint=localStorage.getItem('ff-ai-endpoint')||'';}catch(e){}
+let endpoint=window.location.origin+'/api/chat';
+try{
+ const saved=localStorage.getItem('ff-ai-endpoint')||'';
+ if(saved){
+  const parsed=new URL(saved,window.location.origin);
+  if(parsed.pathname==='/'||parsed.pathname==='')parsed.pathname='/api/chat';
+  endpoint=parsed.toString();
+ }
+}catch(e){}
 endpointInput.value=endpoint;
 function updateAIStatus(){aiStatus.textContent=endpoint?'Backend URL saved. Connection is checked when you send a message.':'Not configured · Online AI chat needs a secure server endpoint. No API key is stored in this app.';}
 updateAIStatus();
 document.getElementById('saveEndpoint').addEventListener('click',()=>{
  const value=endpointInput.value.trim();
- if(value && (!/^https:\/\//i.test(value))){aiStatus.textContent='Use a secure HTTPS backend URL.';return;}
+ if(value && !(/^https:\/\//i.test(value)||/^\/api\/[a-z0-9/_-]*$/i.test(value))){aiStatus.textContent='Use a secure HTTPS backend URL or the same-site /api/chat path.';return;}
  endpoint=value;
  try{localStorage.setItem('ff-ai-endpoint',endpoint);}catch(e){}
  updateAIStatus();
