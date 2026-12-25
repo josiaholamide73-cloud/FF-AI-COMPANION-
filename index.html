@@ -86,12 +86,24 @@ async function sendAI(){
  if(!endpoint){aiReply.textContent='AI is not connected yet. Set up a secure backend URL first. The offline coach above is available now.';return;}
  aiReply.textContent='Connecting…';
  try{
-  const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message})});
-  if(!response.ok)throw new Error('Server returned HTTP '+response.status);
-  const data=await response.json();
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),25000);
+  let response,data;
+  try{
+   response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message}),signal:controller.signal});
+   data=await response.json().catch(()=>({}));
+  }finally{clearTimeout(timeout);}
+  if(!response.ok){
+   const details=typeof data.details==='string'?data.details:'';
+   const message=typeof data.error==='string'?data.error:'The backend returned an error.';
+   const upstream= data.upstreamStatus?' (Google status '+data.upstreamStatus+')':'';
+   throw new Error('HTTP '+response.status+upstream+': '+message+(details?' — '+details:''));
+  }
   const reply=typeof data.reply==='string'?data.reply:typeof data.message==='string'?data.message:'The server response did not contain a reply.';
   aiReply.textContent=reply;
- }catch(error){aiReply.textContent='Could not reach the AI backend: '+error.message+'. Check the HTTPS URL and server status.';}
+ }catch(error){
+  aiReply.textContent=error.name==='AbortError'?'The AI request timed out after 25 seconds. Check the Vercel function logs and Gemini service.':'AI connection failed: '+error.message+'. Check the backend URL and Vercel function logs.';
+ }
 }
 document.getElementById('sendAI').addEventListener('click',sendAI);
 document.getElementById('aiQuestion').addEventListener('keydown',e=>{if(e.key==='Enter')sendAI();});
