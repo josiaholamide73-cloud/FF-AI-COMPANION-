@@ -39,6 +39,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: RK-Android-App
-          path: app/build/outputs/apk/release/app-release.apk
+          # Release builds without a signing configuration are named app-release-unsigned.apk.
+          # Match either signed or unsigned output so a successful build is not marked failed.
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 14
