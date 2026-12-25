@@ -23,6 +23,12 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.util.Locale
+import java.io.ByteArrayOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.Base64
+import java.util.concurrent.Executors
+import org.json.JSONObject
 
 class CaptureService : Service(), TextToSpeech.OnInitListener {
     private var projection: MediaProjection? = null
@@ -35,6 +41,9 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
     private var lastTipAt = 0L
     private var lastTipKey = ""
     private var projectionCallback: MediaProjection.Callback? = null
+    private var aiEndpoint: String = ""
+    private var lastUploadAt = 0L
+    private val uploadExecutor = Executors.newSingleThreadExecutor()
 
     override fun onCreate() {
         super.onCreate()
@@ -77,6 +86,7 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
             startForeground(10, notification)
         }
 
+        aiEndpoint = intent?.getStringExtra("aiEndpoint")?.trim().orEmpty()
         val code = intent?.getIntExtra("resultCode", 0) ?: 0
         @Suppress("DEPRECATION")
         val data = if (Build.VERSION.SDK_INT >= 33) {
@@ -151,6 +161,7 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
             return
         }
 
+        uploadFrameIfDue(bitmap)
         val input = InputImage.fromBitmap(bitmap, 0)
         recognizer.process(input)
             .addOnSuccessListener { result ->
@@ -163,6 +174,49 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
                 bitmap.recycle()
                 processingFrame = false
             }
+    }
+
+
+    // Send a compressed still frame to the user's secure RK backend at most once every 5 seconds.
+    private fun uploadFrameIfDue(bitmap: Bitmap) {
+        val endpoint = aiEndpoint
+        val now = System.currentTimeMillis()
+        if (endpoint.isBlank() || now - lastUploadAt < 5000L) return
+        lastUploadAt = now
+        val output = ByteArrayOutputStream()
+        if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 58, output)) return
+        val encoded = Base64.getEncoder().encodeToString(output.toByteArray())
+        uploadExecutor.execute {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 10000
+                    readTimeout = 20000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json")
+                }
+                val body = JSONObject().apply {
+                    put("message", "Analyse this live shared screen. Briefly describe what is visible and give one helpful fair-play Free Fire coaching tip.")
+                    put("image", JSONObject().apply { put("mimeType", "image/jpeg"); put("data", encoded) })
+                }.toString()
+                connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                val code = connection.responseCode
+                if (code in 200..299) {
+                    val response = connection.inputStream.bufferedReader().use { it.readText() }
+                    val reply = JSONObject(response).optString("reply")
+                    if (reply.isNotBlank()) getSharedPreferences("live_coach", MODE_PRIVATE).edit()
+                        .putString("latest_ai_analysis", reply.take(1800))
+                        .putLong("latest_ai_analysis_at", System.currentTimeMillis()).apply()
+                } else {
+                    connection.errorStream?.close()
+                }
+            } catch (_: Exception) {
+                // Network errors are non-fatal; local OCR coaching continues.
+            } finally {
+                connection?.disconnect()
+            }
+        }
     }
 
     private fun imageToBitmap(image: Image): Bitmap {
@@ -229,6 +283,7 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
         projection?.stop()
         projection = null
         recognizer.close()
+        uploadExecutor.shutdownNow()
         tts?.stop()
         tts?.shutdown()
         tts = null
