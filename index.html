@@ -50,6 +50,15 @@ main{max-width:900px;margin:auto;padding:8px 16px 42px}.status{display:flex;gap:
   </div>
   <div id="aiReply" class="tip" role="status" aria-live="polite">AI replies will appear here when a backend is configured.</div>
 </section>
+
+<section class="card" id="liveScreen" style="margin-top:14px">
+ <div class="kicker">LIVE SCREEN SHARE</div><h2>Show RK your screen</h2>
+ <p>Choose a browser tab, app window or screen. RK receives a still frame every few seconds while sharing is on. Stop at any time.</p>
+ <video id="screenPreview" autoplay muted playsinline style="display:none;width:100%;max-height:300px;object-fit:contain;background:#05090d;border-radius:12px;margin-top:12px"></video>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="startScreen" type="button">Start screen sharing</button><button class="btn secondary" id="stopScreen" type="button" disabled>Stop sharing</button></div>
+ <div id="screenStatus" class="tip" role="status" aria-live="polite">Screen sharing is off. Browser permission is required.</div>
+ <div id="screenAnalysis" class="tip" style="white-space:pre-wrap;line-height:1.8">RK's screen analysis will appear here.</div>
+</section>
 <div class="footer">Offline lessons work without internet · Online AI requires your own secure backend · No API key is embedded</div>
 </main>
 <script>
@@ -115,6 +124,46 @@ async function sendAI(){
 }
 document.getElementById('sendAI').addEventListener('click',sendAI);
 document.getElementById('aiQuestion').addEventListener('keydown',e=>{if(e.key==='Enter')sendAI();});
+
+
+// User-controlled browser screen sharing. Frames are sent only while the share is active.
+const shareButton=document.getElementById('startScreen'),stopButton=document.getElementById('stopScreen');
+const preview=document.getElementById('screenPreview'),screenStatus=document.getElementById('screenStatus'),screenAnalysis=document.getElementById('screenAnalysis');
+let displayStream=null,shareTimer=null,frameBusy=false;
+async function analyseSharedFrame(){
+ if(!displayStream||frameBusy||!preview.videoWidth)return;
+ frameBusy=true;
+ try{
+  const canvas=document.createElement('canvas');const scale=Math.min(1,720/preview.videoWidth);
+  canvas.width=Math.round(preview.videoWidth*scale);canvas.height=Math.round(preview.videoHeight*scale);
+  canvas.getContext('2d').drawImage(preview,0,0,canvas.width,canvas.height);
+  const dataUrl=canvas.toDataURL('image/jpeg',0.68);const base64=dataUrl.split(',')[1];
+  const response=await fetch(endpoint||'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Analyse this live shared screen for the player. Briefly say what is visible and give one helpful fair-play tip.',image:{mimeType:'image/jpeg',data:base64}})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||('Server error '+response.status));
+  screenAnalysis.textContent=data.reply||'RK did not return an analysis.';
+  screenStatus.textContent='Sharing is active · latest frame analysed';
+ }catch(error){screenStatus.textContent='Sharing active, but analysis failed: '+error.message;}
+ finally{frameBusy=false;}
+}
+function stopScreenShare(){
+ if(shareTimer){clearInterval(shareTimer);shareTimer=null;}
+ if(displayStream){displayStream.getTracks().forEach(track=>track.stop());displayStream=null;}
+ preview.srcObject=null;preview.style.display='none';shareButton.disabled=false;stopButton.disabled=true;
+ screenStatus.textContent='Screen sharing stopped. No more frames will be sent.';
+}
+shareButton.addEventListener('click',async()=>{
+ if(!navigator.mediaDevices?.getDisplayMedia){screenStatus.textContent='This browser does not support screen sharing. Try a current Chrome browser over HTTPS.';return;}
+ try{
+  displayStream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:5},audio:false});
+  preview.srcObject=displayStream;preview.style.display='block';await preview.play();
+  shareButton.disabled=true;stopButton.disabled=false;screenStatus.textContent='Sharing is active. RK will analyse a frame about every 5 seconds.';
+  displayStream.getVideoTracks()[0].addEventListener('ended',stopScreenShare,{once:true});
+  await analyseSharedFrame();shareTimer=setInterval(analyseSharedFrame,5000);
+ }catch(error){stopScreenShare();screenStatus.textContent=error.name==='NotAllowedError'?'Screen sharing was cancelled or permission was denied.':'Could not start screen sharing: '+error.message;}
+});
+stopButton.addEventListener('click',stopScreenShare);
+window.addEventListener('pagehide',stopScreenShare);
 
 document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>{const target=document.getElementById(b.dataset.open);const was=target.classList.contains('show');lessons.forEach(x=>x.classList.remove('show'));if(!was){target.classList.add('show');target.scrollIntoView({behavior:'smooth',block:'nearest'});}}));
 const network=document.getElementById('network');function net(){network.textContent=navigator.onLine?'Online · lessons available offline':'Offline mode · lessons ready';}addEventListener('online',net);addEventListener('offline',net);net();
