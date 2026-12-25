@@ -132,17 +132,17 @@ class CaptureService : Service() {
                 }
             }, captureHandler)
 
-            virtualDisplay = projection!!.createVirtualDisplay(
-                "RK-FreeFireMAX-share", width, height, density,
-                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                imageReader!!.surface, null, captureHandler
-            )
             projection!!.registerCallback(object : MediaProjection.Callback() {
                 override fun onStop() {
                     stopCapture()
                     stopSelf()
                 }
             }, captureHandler)
+            virtualDisplay = projection!!.createVirtualDisplay(
+                "RK-FreeFireMAX-share", width, height, density,
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                imageReader!!.surface, null, captureHandler
+            )
         } catch (_: Exception) {
             stopCapture()
             stopSelf(startId)
