@@ -1,6 +1,14 @@
 package com.freefire.companion
 
 import android.os.Bundle
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.media.projection.MediaProjectionManager
+import android.os.Build
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import android.graphics.Color
 import android.view.ViewGroup
 import android.widget.*
@@ -15,6 +23,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var endpoint: EditText
     private lateinit var question: EditText
     private val executor = Executors.newSingleThreadExecutor()
+    private lateinit var screenLauncher: ActivityResultLauncher<Intent>
+    private lateinit var screenStatus: TextView
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            val reply = intent?.getStringExtra(CaptureService.EXTRA_REPLY).orEmpty()
+            if (reply.isNotBlank()) runOnUiThread { screenStatus.text = reply }
+        }
+    }
     private val tips = listOf(
         "01 · Aim and Accuracy" to "LEVEL: BEGINNER → ADVANCED\nGOAL: Build consistent, controlled aim.\n\nLESSON 1 — Crosshair placement: Keep your crosshair around the expected target height before an encounter.\nLESSON 2 — Tracking: Follow a moving target smoothly instead of making large, rushed corrections.\nLESSON 3 — Recoil awareness: Practise short bursts and learn how each weapon behaves.\nPRACTICE: Spend a short Training Ground session on accuracy first, then gradually add movement.\nCHECKPOINT: Can you keep your aim controlled while changing direction?",
         "02 · Movement and Positioning" to "LEVEL: BEGINNER → ADVANCED\nGOAL: Move with purpose and use cover.\n\nLESSON 1 — Cover: Plan where you will move next before leaving protection.\nLESSON 2 — Rotations: Watch the safe zone and choose routes with useful cover.\nLESSON 3 — Awareness: Check nearby surroundings and avoid predictable movement.\nPRACTICE: In a match, identify two safe cover points before rotating.\nCHECKPOINT: Did your movement leave you exposed unnecessarily?",
@@ -27,6 +43,23 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        screenLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == RESULT_OK && result.data != null) {
+                val serviceIntent = Intent(this, CaptureService::class.java).apply {
+                    putExtra(CaptureService.EXTRA_RESULT_CODE, result.resultCode)
+                    putExtra(CaptureService.EXTRA_PERMISSION_DATA, result.data)
+                    putExtra(CaptureService.EXTRA_ENDPOINT, endpoint.text.toString().trim())
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent)
+                else startService(serviceIntent)
+                screenStatus.text = "Sharing started. Switch to Free Fire MAX. RK checks a frame about every 6 seconds."
+            } else {
+                screenStatus.text = "Screen sharing was cancelled. Nothing is being captured."
+            }
+        }
+        val filter = IntentFilter(CaptureService.ACTION_ANALYSIS)
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        else @Suppress("DEPRECATION") registerReceiver(screenReceiver, filter)
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(24, 28, 24, 24)
@@ -69,10 +102,34 @@ class MainActivity : AppCompatActivity() {
         endpoint = EditText(this).apply {
             hint = "Secure HTTPS backend URL"
             setSingleLine(true)
-            setText(getPreferences(MODE_PRIVATE).getString("backend_url", ""))
+            setText(getPreferences(MODE_PRIVATE).getString("backend_url", "https://ff-ai-companion-ks2m-7ahd742wc-josiah-9dc1.vercel.app/api/chat"))
         }
         question = EditText(this).apply { hint = "Ask your AI coach…"; minLines = 2 }
         content.addView(endpoint)
+        content.addView(label("LIVE FREE FIRE MAX COMPANION", 16f, Color.rgb(75, 225, 190), true))
+        content.addView(label("When you start sharing, Android asks for permission. RK sends a reduced still frame to your secure backend about every 6 seconds and displays its coaching reply. Stop sharing at any time.", 13f, Color.LTGRAY))
+        screenStatus = label("Screen sharing is off. Start it only when you are ready.", 14f, Color.WHITE)
+        content.addView(screenStatus)
+        content.addView(Button(this).apply {
+            text = "START LIVE SCREEN COACHING"
+            setOnClickListener {
+                val backend = endpoint.text.toString().trim()
+                if (!backend.startsWith("https://")) {
+                    screenStatus.text = "Enter a secure HTTPS /api/chat backend URL first."
+                } else {
+                    getPreferences(MODE_PRIVATE).edit().putString("backend_url", backend).apply()
+                    val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+                    screenLauncher.launch(manager.createScreenCaptureIntent())
+                }
+            }
+        })
+        content.addView(Button(this).apply {
+            text = "STOP SCREEN SHARING"
+            setOnClickListener {
+                startService(Intent(this@MainActivity, CaptureService::class.java).setAction(CaptureService.ACTION_STOP))
+                screenStatus.text = "Screen sharing stopped."
+            }
+        })
         content.addView(question)
         val chatStatus = label("Not connected — configure a backend URL to enable AI replies.", 13f, Color.LTGRAY)
         content.addView(chatStatus)
@@ -120,6 +177,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        try { unregisterReceiver(screenReceiver) } catch (_: Exception) {}
         executor.shutdownNow()
         super.onDestroy()
     }
