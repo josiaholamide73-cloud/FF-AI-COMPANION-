@@ -205,14 +205,20 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
                 if (code in 200..299) {
                     val response = connection.inputStream.bufferedReader().use { it.readText() }
                     val reply = JSONObject(response).optString("reply")
-                    if (reply.isNotBlank()) getSharedPreferences("live_coach", MODE_PRIVATE).edit()
-                        .putString("latest_ai_analysis", reply.take(1800))
+                    val message = if (reply.isNotBlank()) reply.take(1800) else "RK received the screen frame but returned an empty analysis."
+                    getSharedPreferences("live_coach", MODE_PRIVATE).edit()
+                        .putString("latest_ai_analysis", message)
                         .putLong("latest_ai_analysis_at", System.currentTimeMillis()).apply()
                 } else {
-                    connection.errorStream?.close()
+                    val details = connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                    getSharedPreferences("live_coach", MODE_PRIVATE).edit()
+                        .putString("latest_ai_analysis", "RK server returned HTTP " + code + ". " + details.take(350))
+                        .putLong("latest_ai_analysis_at", System.currentTimeMillis()).apply()
                 }
-            } catch (_: Exception) {
-                // Network errors are non-fatal; local OCR coaching continues.
+            } catch (error: Exception) {
+                getSharedPreferences("live_coach", MODE_PRIVATE).edit()
+                    .putString("latest_ai_analysis", "RK could not reach the server: " + (error.message ?: "network error") + ". Check the saved HTTPS URL and internet connection.")
+                    .putLong("latest_ai_analysis_at", System.currentTimeMillis()).apply()
             } finally {
                 connection?.disconnect()
             }
@@ -237,7 +243,7 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
 
     private fun coachFromRecognizedText(text: String) {
         val now = System.currentTimeMillis()
-        // Keep a short local OCR sample for diagnostics; screen frames are never uploaded.
+        // Keep a short local OCR sample for diagnostics; a compressed frame is also uploaded when an AI endpoint is configured.
         getSharedPreferences("live_coach", MODE_PRIVATE).edit()
             .putString("latest_ocr", text.take(1200))
             .putLong("latest_ocr_at", now)
