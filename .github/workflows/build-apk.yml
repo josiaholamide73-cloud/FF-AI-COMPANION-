@@ -30,18 +30,15 @@ jobs:
         with:
           gradle-version: "8.9"
       - name: Run Android lint checks
-        working-directory: FreeFireAICompanion
         run: gradle --no-daemon :app:lintDebug
       - name: Run unit tests
-        working-directory: FreeFireAICompanion
         run: gradle --no-daemon :app:testDebugUnitTest
       - name: Build optimized release APK
-        working-directory: FreeFireAICompanion
         run: gradle --no-daemon :app:assembleRelease
       - name: Upload optimized APK
         uses: actions/upload-artifact@v4
         with:
-          name: FF-AI-Companion-optimized-release-APK
-          path: FreeFireAICompanion/app/build/outputs/apk/release/app-release.apk
+          name: RK-Android-App
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
