@@ -26,8 +26,10 @@ export default async function handler(req, res) {
     });
   }
 
-  const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
-  if (!message) return res.status(400).json({ error: "Please provide a message." });
+  const message = typeof req.body?.message === "string" ? req.body.message.trim() : "Please describe the shared screen and give one useful Free Fire coaching tip.";
+  const image = req.body?.image && typeof req.body.image.data === "string" ? req.body.image : null;
+  if (!message && !image) return res.status(400).json({ error: "Please provide a message or screen image." });
+  if (image && (!/^image\/(jpeg|png|webp)$/.test(image.mimeType || "") || image.data.length > 1800000)) return res.status(413).json({ error: "Screen image must be JPEG, PNG or WebP and under 1.3 MB." });
   if (message.length > 1000) {
     return res.status(413).json({ error: "Message is too long. Limit it to 1000 characters." });
   }
@@ -56,10 +58,13 @@ export default async function handler(req, res) {
             body: JSON.stringify({
               systemInstruction: {
                 parts: [{
-                  text: "You are RK, a friendly Free Fire practice coach. Give safe, fair-play advice about practice, teamwork, game knowledge, and match review. Never suggest cheats, scripts, macros, automation, or bypassing game protections. FORMAT EVERY ANSWER FOR EASY READING ON A PHONE: use a short title when useful; put each main point on its own line; leave a blank line between sections and numbered points; use short paragraphs of 1-3 sentences; use simple bullet points when listing tips. Never squeeze several numbered points into one paragraph. Avoid Markdown symbols such as **, ##, or long unbroken blocks. Keep the wording clear and concise."
+                  text: "You are RK, a friendly Free Fire practice coach. You may analyse a user-consented screen image and explain visible content. Do not claim to see anything outside the supplied image. Give safe, fair-play advice about practice, teamwork, game knowledge, and match review. Never suggest cheats, scripts, macros, automation, or bypassing game protections. FORMAT EVERY ANSWER FOR EASY READING ON A PHONE: use a short title when useful; put each main point on its own line; leave a blank line between sections and numbered points; use short paragraphs of 1-3 sentences; use simple bullet points when listing tips. Never squeeze several numbered points into one paragraph. Avoid Markdown symbols such as **, ##, or long unbroken blocks. Keep the wording clear and concise."
                 }]
               },
-              contents: [{ role: "user", parts: [{ text: message }] }],
+              contents: [{ role: "user", parts: [
+                { text: message || "Analyse this shared screen. Describe only what is visible, then give one concise, fair-play coaching suggestion. Do not guess hidden information." },
+                ...(image ? [{ inline_data: { mime_type: image.mimeType, data: image.data } }] : [])
+              ] }],
               generationConfig: { maxOutputTokens: 500 }
             })
           }
