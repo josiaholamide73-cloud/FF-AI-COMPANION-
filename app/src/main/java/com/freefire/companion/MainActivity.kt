@@ -31,11 +31,14 @@ class MainActivity : AppCompatActivity() {
         override fun run() {
             if (::screenAnalysis.isInitialized) {
                 val prefs = getSharedPreferences("live_coach", MODE_PRIVATE)
+                val capture = prefs.getString("capture_status", "Screen sharing is off. Tap Start Live Screen Share.")
+                    .orEmpty()
+                val upload = prefs.getString("upload_status", "").orEmpty()
                 val latest = prefs.getString("latest_ai_analysis", "").orEmpty()
-                screenAnalysis.text = if (latest.isBlank()) {
-                    "Waiting for RK's first screen analysis. Start sharing and keep the RK server URL saved."
-                } else {
-                    latest
+                screenAnalysis.text = buildString {
+                    append(capture)
+                    if (upload.isNotBlank()) append("\n\nConnection: ").append(upload)
+                    if (latest.isNotBlank()) append("\n\nLATEST ANALYSIS\n").append(latest)
                 }
             }
             uiHandler.postDelayed(this, 1500L)
@@ -63,16 +66,16 @@ class MainActivity : AppCompatActivity() {
                 putExtra("data", result.data)
             }
             try {
+                getSharedPreferences("live_coach", MODE_PRIVATE).edit()
+                    .putString("capture_status", "Android permission granted. Starting capture…")
+                    .putString("upload_status", "Waiting for the first frame upload…")
+                    .remove("latest_ai_analysis")
+                    .apply()
                 startForegroundService(service)
-                val endpoint = getSharedPreferences("rk_settings", MODE_PRIVATE).getString("ai_endpoint", "https://ff-ai-companion-ks2m.vercel.app/api/chat").orEmpty()
-                status.text = if (endpoint.isBlank()) {
-                    "● SCREEN CAPTURE ACTIVE · LOCAL TIPS ONLY"
-                } else {
-                    "● LIVE SCREEN SHARE ACTIVE · RK AI CONNECTED"
-                }
+                status.text = "● PERMISSION GRANTED · STARTING SCREEN CAPTURE…"
                 status.setTextColor(cyan)
-            } catch (_: Exception) {
-                status.text = "● COACHING COULD NOT START — PLEASE TRY AGAIN"
+            } catch (error: Exception) {
+                status.text = "● COACHING COULD NOT START: " + (error.message ?: "please try again")
                 status.setTextColor(orange)
             }
         } else {
@@ -242,6 +245,9 @@ class MainActivity : AppCompatActivity() {
         }
         addButton("■   STOP SCREEN SHARE", Color.rgb(53, 65, 82)) {
             stopService(Intent(this, CaptureService::class.java))
+            getSharedPreferences("live_coach", MODE_PRIVATE).edit()
+                .putString("capture_status", "Screen sharing stopped.")
+                .apply()
             status.text = "● SCREEN SHARING STOPPED"
             status.setTextColor(orange)
         }
