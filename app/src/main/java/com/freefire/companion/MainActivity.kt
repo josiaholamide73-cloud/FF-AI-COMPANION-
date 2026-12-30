@@ -59,12 +59,12 @@ class MainActivity : AppCompatActivity() {
         if (result.resultCode == Activity.RESULT_OK && result.data != null) {
             val service = Intent(this, CaptureService::class.java).apply {
                 putExtra("resultCode", result.resultCode)
-                putExtra("aiEndpoint", getSharedPreferences("rk_settings", MODE_PRIVATE).getString("ai_endpoint", "").orEmpty())
+                putExtra("aiEndpoint", getSharedPreferences("rk_settings", MODE_PRIVATE).getString("ai_endpoint", "https://ff-ai-companion-ks2m.vercel.app/api/chat").orEmpty())
                 putExtra("data", result.data)
             }
             try {
                 startForegroundService(service)
-                val endpoint = getSharedPreferences("rk_settings", MODE_PRIVATE).getString("ai_endpoint", "").orEmpty()
+                val endpoint = getSharedPreferences("rk_settings", MODE_PRIVATE).getString("ai_endpoint", "https://ff-ai-companion-ks2m.vercel.app/api/chat").orEmpty()
                 status.text = if (endpoint.isBlank()) {
                     "● SCREEN CAPTURE ACTIVE · LOCAL TIPS ONLY"
                 } else {
@@ -206,7 +206,7 @@ class MainActivity : AppCompatActivity() {
             setTextColor(white)
             setHintTextColor(muted)
             hint = "https://your-project.vercel.app/api/chat"
-            setText(getSharedPreferences("rk_settings", MODE_PRIVATE).getString("ai_endpoint", ""))
+            setText(getSharedPreferences("rk_settings", MODE_PRIVATE).getString("ai_endpoint", "https://ff-ai-companion-ks2m.vercel.app/api/chat"))
             setPadding(dp(12), dp(10), dp(12), dp(10))
             background = rounded(Color.rgb(23, 29, 40), 12, Color.rgb(43, 53, 69), 1)
         }
