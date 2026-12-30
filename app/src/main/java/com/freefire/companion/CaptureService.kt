@@ -41,7 +41,7 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
     private var lastTipAt = 0L
     private var lastTipKey = ""
     private var projectionCallback: MediaProjection.Callback? = null
-    private var aiEndpoint: String = ""
+    private var aiEndpoint: String = "https://ff-ai-companion-ks2m.vercel.app/api/chat"
     private var lastUploadAt = 0L
     private val uploadExecutor = Executors.newSingleThreadExecutor()
 
@@ -86,7 +86,10 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
             startForeground(10, notification)
         }
 
-        aiEndpoint = intent?.getStringExtra("aiEndpoint")?.trim().orEmpty()
+        aiEndpoint = intent?.getStringExtra("aiEndpoint")?.trim()
+            ?.takeIf { it.startsWith("https://") && it.endsWith("/api/chat") }
+            ?: "https://ff-ai-companion-ks2m.vercel.app/api/chat"
+        setCaptureStatus("Permission received. Initialising screen capture…")
         val code = intent?.getIntExtra("resultCode", 0) ?: 0
         @Suppress("DEPRECATION")
         val data = if (Build.VERSION.SDK_INT >= 33) {
@@ -96,8 +99,21 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
         }
         if (data != null && projection == null) {
             val mgr = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-            projection = mgr.getMediaProjection(code, data)
-            startFrameCapture()
+            try {
+                projection = mgr.getMediaProjection(code, data)
+                startFrameCapture()
+                if (virtualDisplay == null) throw IllegalStateException("Android did not create the screen capture display.")
+                setCaptureStatus("Screen capture active. Waiting for the first frame…")
+            } catch (error: Exception) {
+                setCaptureStatus("Screen capture could not start: " + (error.message ?: "Android capture error"))
+                stopCaptureResources()
+                projection?.stop()
+                projection = null
+                stopSelf()
+            }
+        } else if (data == null) {
+            setCaptureStatus("Android screen permission data was missing. Tap Start Live Screen Share again.")
+            stopSelf()
         }
         return START_NOT_STICKY
     }
@@ -161,6 +177,10 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
             return
         }
 
+        getSharedPreferences("live_coach", MODE_PRIVATE).edit()
+            .putLong("latest_frame_at", System.currentTimeMillis())
+            .putString("capture_status", "Screen capture active · frames received")
+            .apply()
         uploadFrameIfDue(bitmap)
         val input = InputImage.fromBitmap(bitmap, 0)
         recognizer.process(input)
@@ -184,8 +204,12 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
         if (endpoint.isBlank() || now - lastUploadAt < 5000L) return
         lastUploadAt = now
         val output = ByteArrayOutputStream()
-        if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 58, output)) return
+        if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 58, output)) {
+            setUploadStatus("Could not compress the screen frame.")
+            return
+        }
         val encoded = Base64.getEncoder().encodeToString(output.toByteArray())
+        setUploadStatus("Sending a screen frame to RK…")
         uploadExecutor.execute {
             var connection: HttpURLConnection? = null
             try {
@@ -208,21 +232,39 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
                     val message = if (reply.isNotBlank()) reply.take(1800) else "RK received the screen frame but returned an empty analysis."
                     getSharedPreferences("live_coach", MODE_PRIVATE).edit()
                         .putString("latest_ai_analysis", message)
-                        .putLong("latest_ai_analysis_at", System.currentTimeMillis()).apply()
+                        .putLong("latest_ai_analysis_at", System.currentTimeMillis())
+                        .putString("upload_status", "RK analysed the latest screen frame successfully.")
+                        .apply()
                 } else {
                     val details = connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
                     getSharedPreferences("live_coach", MODE_PRIVATE).edit()
                         .putString("latest_ai_analysis", "RK server returned HTTP " + code + ". " + details.take(350))
-                        .putLong("latest_ai_analysis_at", System.currentTimeMillis()).apply()
+                        .putLong("latest_ai_analysis_at", System.currentTimeMillis())
+                        .putString("upload_status", "Server error HTTP " + code + ".")
+                        .apply()
                 }
             } catch (error: Exception) {
                 getSharedPreferences("live_coach", MODE_PRIVATE).edit()
                     .putString("latest_ai_analysis", "RK could not reach the server: " + (error.message ?: "network error") + ". Check the saved HTTPS URL and internet connection.")
-                    .putLong("latest_ai_analysis_at", System.currentTimeMillis()).apply()
+                    .putLong("latest_ai_analysis_at", System.currentTimeMillis())
+                    .putString("upload_status", "Network error: " + (error.message ?: "unknown"))
+                    .apply()
             } finally {
                 connection?.disconnect()
             }
         }
+    }
+
+    private fun setCaptureStatus(message: String) {
+        getSharedPreferences("live_coach", MODE_PRIVATE).edit()
+            .putString("capture_status", message)
+            .apply()
+    }
+
+    private fun setUploadStatus(message: String) {
+        getSharedPreferences("live_coach", MODE_PRIVATE).edit()
+            .putString("upload_status", message)
+            .apply()
     }
 
     private fun imageToBitmap(image: Image): Bitmap {
@@ -285,6 +327,7 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
     }
 
     override fun onDestroy() {
+        setCaptureStatus("Screen sharing stopped.")
         stopCaptureResources()
         projection?.stop()
         projection = null
